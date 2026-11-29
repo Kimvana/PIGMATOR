@@ -1,3 +1,8 @@
+import {
+    createInterpolationTraces
+    // updateInterpolationPath
+} from "./path.js";
+
 function getThemeColour(variable) {
 
     const element = document.createElement("span");
@@ -18,27 +23,7 @@ export function renderRGBViewer(data) {
     const textColour = getThemeColour("--text");
     const mutedColour = getThemeColour("--muted");
 
-    const interpolationTrace = {
-        type: "scatter3d",
-        mode: "lines",
-        name: "Interpolation path",
-
-        x: data.interpolation_x,
-        y: data.interpolation_y,
-        z: data.interpolation_z,
-
-        line: {
-            color: "#555555",
-            width: 5
-        },
-
-        hovertemplate:
-            "R: %{x:.3f}<br>" +
-            "G: %{y:.3f}<br>" +
-            "B: %{z:.3f}<br>" +
-            "<extra>Interpolation path</extra>"
-    };
-
+    const pathTraces = createInterpolationTraces(data);
 
     const waypointTrace = {
         type: "scatter3d",
@@ -125,7 +110,7 @@ export function renderRGBViewer(data) {
     Plotly.newPlot(
         "colour-space-viewer",
         [
-            interpolationTrace,
+            ...pathTraces,
             waypointTrace
         ],
         layout,
@@ -136,28 +121,56 @@ export function renderRGBViewer(data) {
 }
 
 
+// export function updateRGBViewer(data) {
+
+//     updateInterpolationPath(data);
+
+//     Plotly.restyle(
+//         "colour-space-viewer",
+//         {
+//             x: [data.waypoint_x],
+//             y: [data.waypoint_y],
+//             z: [data.waypoint_z],
+//             "marker.color": [data.waypoint_colours],
+//             customdata: [data.waypoint_colours]
+//         },
+//         [1]
+//     );
+// }
+
 export function updateRGBViewer(data) {
 
-    Plotly.restyle(
-        "colour-space-viewer",
-        {
-            x: [data.interpolation_x],
-            y: [data.interpolation_y],
-            z: [data.interpolation_z]
-        },
-        [0]
+    const graph = document.getElementById(
+        "colour-space-viewer"
     );
 
-    Plotly.restyle(
-        "colour-space-viewer",
-        {
-            x: [data.waypoint_x],
-            y: [data.waypoint_y],
-            z: [data.waypoint_z],
-            "marker.color": [data.waypoint_colours],
-            customdata: [data.waypoint_colours]
+    const pathTraces = createInterpolationTraces(data);
+
+    // Preserve the existing waypoint trace and its styling.
+    const oldWaypoint = graph.data[graph.data.length - 1];
+
+    const waypointTrace = {
+        ...oldWaypoint,
+
+        x: data.waypoint_x,
+        y: data.waypoint_y,
+        z: data.waypoint_z,
+
+        marker: {
+            ...oldWaypoint.marker,
+            color: data.waypoint_colours
         },
-        [1]
+
+        customdata: data.waypoint_colours
+    };
+
+    Plotly.react(
+        graph,
+        [
+            ...pathTraces,
+            waypointTrace
+        ],
+        graph.layout
     );
 }
 

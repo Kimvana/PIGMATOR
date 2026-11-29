@@ -696,6 +696,7 @@ def generate_colourspace_data(samples, colour_space):
         "interpolation_x": [point[0] for point in interpolation_values],
         "interpolation_y": [point[1] for point in interpolation_values],
         "interpolation_z": [point[2] for point in interpolation_values],
+        "interpolation_colours": [colour for position, colour in samples],
     }
 
 
