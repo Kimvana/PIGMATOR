@@ -685,10 +685,29 @@ body {
 
 
 /* ==========================================
+   Colour-space viewer header
+   ========================================== */
+
+.graph-column-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.graph-column-header h2 {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+
+/* ==========================================
    Interpolation method selector
    ========================================== */
 
-#interpolation-method {
+#interpolation-method, #colour-space-selector {
     padding: 7px 28px 7px 10px;
 
     border: 1px solid var(--border);
@@ -703,7 +722,7 @@ body {
     cursor: pointer;
 }
 
-#interpolation-method:focus {
+#interpolation-method:focus, #colour-space-selector:focus {
     outline: none;
     border-color: var(--accent);
 }

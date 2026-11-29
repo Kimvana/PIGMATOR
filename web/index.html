@@ -139,7 +139,33 @@
         <!-- MIDDLE: Colour space visualisation -->
         <section class="panel graph-panel">
 
-            <h2>Colour space</h2>
+            <div class="graph-column-header">
+
+                <h2>Colour space</h2>
+
+                <select
+                    id="colour-space-selector"
+                    aria-label="Colour space representation"
+                >
+                    <option value="xy" selected>
+                        CIE 1931 xy
+                    </option>
+
+                    <option value="rgb" disabled>
+                        RGB
+                    </option>
+
+                    <option value="lab" disabled>
+                        CIELAB
+                    </option>
+
+                    <option value="oklab" disabled>
+                        OKLab
+                    </option>
+
+                </select>
+
+            </div>
 
             <div
                 id="colour-space-viewer"
