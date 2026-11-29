@@ -2,6 +2,9 @@
 import {
     createInterpolationTraces
 } from "./path.js";
+import {
+    createPlaneTraces
+} from "./planes.js";
 
 function getThemeColour(variable) {
 
@@ -22,6 +25,8 @@ export function renderCIELABViewer(data) {
 
     const textColour = getThemeColour("--text");
     const mutedColour = getThemeColour("--muted");
+
+    const planeTraces = createPlaneTraces(data.planes);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -78,7 +83,7 @@ export function renderCIELABViewer(data) {
         scene: {
 
             xaxis: {
-                title: "L*",
+                title: { text: "L*" },
                 range: [0, 100],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -86,16 +91,16 @@ export function renderCIELABViewer(data) {
             },
 
             yaxis: {
-                title: "a*",
-                range: [-100, 100],
+                title: { text: "a*" },
+                range: [-128, 127],
                 color: textColour,
                 gridcolor: mutedColour,
                 zerolinecolor: mutedColour
             },
 
             zaxis: {
-                title: "b*",
-                range: [-100, 100],
+                title: { text: "b*" },
+                range: [-128, 127],
                 color: textColour,
                 gridcolor: mutedColour,
                 zerolinecolor: mutedColour
@@ -111,6 +116,7 @@ export function renderCIELABViewer(data) {
     Plotly.newPlot(
         "colour-space-viewer",
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -127,6 +133,8 @@ export function updateCIELABViewer(data) {
     const graph = document.getElementById(
         "colour-space-viewer"
     );
+
+    const planeTraces = graph.data.slice(0, 3);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -150,6 +158,7 @@ export function updateCIELABViewer(data) {
     Plotly.react(
         graph,
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],

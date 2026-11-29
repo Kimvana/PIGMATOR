@@ -25,6 +25,61 @@ chromaticity_initialized = False
 
 selected_colourspace = "xy"
 
+PLANE_CONFIG = {
+
+    "rgb": {
+        "colour_function": lambda point: point,
+        "coordinate_ranges": (
+            (0.0, 1.0),
+            (0.0, 1.0),
+            (0.0, 1.0),
+        ),
+        "steps": (0.01, 0.01, 0.01),
+    },
+
+    "cielab": {
+        "colour_function": conv.cielab_to_srgb,
+        "coordinate_ranges": (
+            (0.0, 100.0),
+            (-128.0, 127.0),
+            (-128.0, 127.0),
+        ),
+        "steps": (1.0, 1.0, 1.0),
+    },
+
+    "oklab": {
+        "colour_function": conv.oklab_to_srgb,
+        "coordinate_ranges": (
+            (0.0, 1.0),
+            (-0.5, 0.5),
+            (-0.5, 0.5),
+        ),
+        "steps": (0.01, 0.01, 0.01),
+    },
+}
+
+# Independent slider positions for each colour space.
+plane_positions = {
+
+    "rgb": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+
+    "cielab": {
+        "xy": -127.0,
+        "xz": -127.0,
+        "yz": 0.0,
+    },
+
+    "oklab": {
+        "xy": -0.5,
+        "xz": -0.5,
+        "yz": 0.0,
+    },
+}
+
 
 # ==========================================
 # Colour calculations
@@ -698,8 +753,14 @@ def generate_colourspace_data(samples, colour_space):
         "interpolation_z": [point[2] for point in interpolation_values],
         "interpolation_colours": [colour for position, colour in samples],
     }
-    if colour_space == "rgb":
-        data["planes"] = generate_rgb_planes()
+    config = PLANE_CONFIG[colour_space]
+
+    data["planes"] = generate_coordinate_planes(
+        colour_function=config["colour_function"],
+        resolution=50,
+        positions=plane_positions[colour_space],
+        coordinate_ranges=config["coordinate_ranges"],
+    )
     return data
 
 
@@ -714,37 +775,63 @@ def on_colourspace_change(event):
         render_updates()
 
 
-def generate_plane(plane, position, resolution=50):
+def generate_plane(
+    plane,
+    position,
+    colour_function,
+    resolution=50,
+    coordinate_ranges=((0.0, 1.0), (0.0, 1.0), (0.0, 1.0)),
+):
+    """Generate a coloured coordinate plane."""
 
-    values = [
-        i / (resolution - 1)
-        for i in range(resolution)
-    ]
+    # Identify the two varying axes and the fixed axis.
+    plane_axes = {
+        "xy": (0, 1, 2),
+        "xz": (0, 2, 1),
+        "yz": (1, 2, 0),
+    }
+
+    if plane not in plane_axes:
+        raise ValueError(f"Invalid plane: {plane}")
+
+    u_axis, v_axis, fixed_axis = plane_axes[plane]
+
+    def generate_values(axis):
+        minimum, maximum = coordinate_ranges[axis]
+
+        return [
+            minimum + i / (resolution - 1) * (maximum - minimum)
+            for i in range(resolution)
+        ]
+
+    u_values = generate_values(u_axis)
+    v_values = generate_values(v_axis)
 
     x = []
     y = []
     z = []
     colours = []
 
-    for v in values:
-        for u in values:
+    for v in v_values:
+        for u in u_values:
 
-            if plane == "xy":
-                point = (u, v, position)
+            point = [0.0, 0.0, 0.0]
 
-            elif plane == "xz":
-                point = (u, position, v)
+            point[u_axis] = u
+            point[v_axis] = v
+            point[fixed_axis] = position
 
-            elif plane == "yz":
-                point = (position, u, v)
+            point = tuple(point)
 
             x.append(point[0])
             y.append(point[1])
             z.append(point[2])
 
+            rgb = colour_function(point)
+
             rgb = [
-                round(channel * 255)
-                for channel in point
+                max(0, min(255, round(channel * 255)))
+                for channel in rgb
             ]
 
             colours.append(
@@ -778,8 +865,13 @@ def generate_plane(plane, position, resolution=50):
     }
 
 
-def generate_rgb_planes(resolution=50, positions=None):
-    """Generate three coloured orthogonal planes in RGB space."""
+def generate_coordinate_planes(
+    colour_function,
+    resolution=50,
+    positions=None,
+    coordinate_ranges=((0.0, 1.0), (0.0, 1.0), (0.0, 1.0)),
+):
+    """Generate three coloured orthogonal coordinate planes."""
 
     if resolution < 2:
         raise ValueError("Resolution must be at least 2.")
@@ -792,22 +884,53 @@ def generate_rgb_planes(resolution=50, positions=None):
         }
 
     return {
-        "xy": generate_plane("xy", positions["xy"], resolution),
-        "xz": generate_plane("xz", positions["xz"], resolution),
-        "yz": generate_plane("yz", positions["yz"], resolution),
+        name: generate_plane(
+            name,
+            positions[name],
+            colour_function=colour_function,
+            resolution=resolution,
+            coordinate_ranges=coordinate_ranges,
+        )
+        for name in ("xy", "xz", "yz")
     }
 
 
-def update_rgb_plane(name, position):
+def generate_rgb_planes(resolution=50, positions=None):
+    """Generate three coloured orthogonal planes in RGB space."""
+
+    return generate_coordinate_planes(
+        colour_function=lambda point: point,
+        resolution=resolution,
+        positions=positions,
+    )
+
+
+def update_coordinate_plane(name, position):
 
     if name not in ("xy", "xz", "yz"):
         raise ValueError(f"Invalid plane: {name}")
 
-    plane = generate_plane(name, position)
+    config = PLANE_CONFIG[selected_colourspace]
+
+    plane = generate_plane(
+        name,
+        position,
+        colour_function=config["colour_function"],
+        coordinate_ranges=config["coordinate_ranges"],
+    )
 
     js_plane = js.JSON.parse(json.dumps(plane))
 
-    js.window.updateRGBPlane(name, js_plane)
+    plane_indices = {
+        "xy": 0,
+        "xz": 1,
+        "yz": 2,
+    }
+
+    js.window.updatePlane(
+        plane_indices[name],
+        js_plane
+    )
 
 
 @when("change", "#xy-plane-slider")
@@ -824,10 +947,69 @@ def on_plane_slider_change(event):
     }
 
     plane_name = plane_names[slider_id]
-
     position = float(event.target.value)
 
-    update_rgb_plane(plane_name, position)
+    plane_positions[selected_colourspace][plane_name] = position
+
+    update_coordinate_plane(plane_name, position)
+
+
+def configure_plane_controls(colour_space):
+
+    controls = document.getElementById("plane-controls")
+
+    if colour_space == "xy":
+        controls.style.display = "none"
+        return
+
+    controls.style.display = ""
+
+    config = PLANE_CONFIG[colour_space]
+    ranges = config["coordinate_ranges"]
+    steps = config["steps"]
+
+    labels = {
+
+        "rgb": (
+            "RG plane (fixed B)",
+            "RB plane (fixed G)",
+            "GB plane (fixed R)",
+        ),
+
+        "cielab": (
+            "L*a* plane (fixed b*)",
+            "L*b* plane (fixed a*)",
+            "a*b* plane (fixed L*)",
+        ),
+
+        "oklab": (
+            "La plane (fixed b)",
+            "Lb plane (fixed a)",
+            "ab plane (fixed L)",
+        ),
+    }
+
+    plane_settings = {
+        "xy": (2, labels[colour_space][0]),
+        "xz": (1, labels[colour_space][1]),
+        "yz": (0, labels[colour_space][2]),
+    }
+
+    for name, (axis, label) in plane_settings.items():
+
+        slider = document.getElementById(
+            f"{name}-plane-slider"
+        )
+
+        minimum, maximum = ranges[axis]
+
+        slider.setAttribute("min", str(minimum))
+        slider.setAttribute("max", str(maximum))
+        slider.setAttribute("step", str(steps[axis]))
+
+        slider.value = str(plane_positions[colour_space][name])
+
+        slider.previousElementSibling.textContent = label
 
 
 # ==========================================
@@ -975,6 +1157,7 @@ def colourspace_changed(event):
     global chromaticity_initialized
 
     selected_colourspace = event.target.value
+    configure_plane_controls(selected_colourspace)
 
     # Force reinitialisation when returning to chromaticity.
     if selected_colourspace == "xy":
@@ -1012,3 +1195,4 @@ def render_updates():
 
 render_waypoints()
 render_chromaticity_diagram()
+configure_plane_controls(selected_colourspace)

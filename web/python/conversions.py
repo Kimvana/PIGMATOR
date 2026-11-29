@@ -204,6 +204,25 @@ def srgb_to_xyz(rgb):
     )
 
 
+def xyz_to_srgb(xyz):
+    """Convert CIE XYZ (D65) to gamma-encoded sRGB."""
+
+    X, Y, Z = xyz
+
+    matrix = (
+        ( 3.2404542, -1.5371385, -0.4985314),
+        (-0.9692660,  1.8760108,  0.0415560),
+        ( 0.0556434, -0.2040259,  1.0572252),
+    )
+
+    linear_rgb = tuple(
+        sum(row[i] * xyz[i] for i in range(3))
+        for row in matrix
+    )
+
+    return linear_to_srgb(linear_rgb)
+
+
 def xyz_to_xy(xyz):
     """Convert CIE XYZ to CIE 1931 xy chromaticity coordinates."""
 
@@ -252,12 +271,46 @@ def xyz_to_cielab(xyz):
     return L, a, b
 
 
+def cielab_to_xyz(lab):
+    """Convert CIELAB to CIE XYZ using the D65 reference white."""
+
+    L, a, b = lab
+
+    Xn = 0.95047
+    Yn = 1.00000
+    Zn = 1.08883
+
+    delta = 6 / 29
+
+    fy = (L + 16) / 116
+    fx = fy + a / 500
+    fz = fy - b / 200
+
+    def f_inv(t):
+        if t > delta:
+            return t ** 3
+
+        return 3 * delta ** 2 * (t - 4 / 29)
+
+    X = Xn * f_inv(fx)
+    Y = Yn * f_inv(fy)
+    Z = Zn * f_inv(fz)
+
+    return X, Y, Z
+
+
 def srgb_to_cielab(rgb):
-    """Convert encoded sRGB to OKLab."""
+    """Convert encoded sRGB to CIELAB."""
 
     xyz = srgb_to_xyz(rgb)
 
     return xyz_to_cielab(xyz)
 
 
+def cielab_to_srgb(lab):
+    """Convert CIELAB (D65) to gamma-encoded sRGB."""
+
+    xyz = cielab_to_xyz(lab)
+
+    return xyz_to_srgb(xyz)
 

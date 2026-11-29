@@ -1,6 +1,8 @@
-export function createRGBPlaneTraces(planes) {
 
-    const planeNames = ["xy", "xz", "yz"];
+export function createPlaneTraces(
+    planes,
+    planeNames = ["xy", "xz", "yz"]
+) {
 
     return planeNames.map(name => {
 
@@ -38,22 +40,15 @@ export function createRGBPlaneTraces(planes) {
     });
 }
 
-export function updateRGBPlane(name, plane) {
+
+export function updatePlane(traceIndex, plane) {
 
     const graph = document.getElementById(
         "colour-space-viewer"
     );
 
-    const indices = {
-        xy: 0,
-        xz: 1,
-        yz: 2
-    };
-
-    const traceIndex = indices[name];
-
-    if (traceIndex === undefined) {
-        throw new Error(`Unknown plane: ${name}`);
+    if (!Number.isInteger(traceIndex) || traceIndex < 0) {
+        throw new Error(`Invalid plane trace index: ${traceIndex}`);
     }
 
     Plotly.restyle(
@@ -71,4 +66,6 @@ export function updateRGBPlane(name, plane) {
     );
 }
 
-window.updateRGBPlane = updateRGBPlane;
+
+// Expose function to Python through PyScript.
+window.updatePlane = updatePlane;

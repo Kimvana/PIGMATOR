@@ -2,6 +2,9 @@
 import {
     createInterpolationTraces
 } from "./path.js";
+import {
+    createPlaneTraces
+} from "./planes.js";
 
 function getThemeColour(variable) {
 
@@ -22,6 +25,8 @@ export function renderOKLabViewer(data) {
 
     const textColour = getThemeColour("--text");
     const mutedColour = getThemeColour("--muted");
+
+    const planeTraces = createPlaneTraces(data.planes);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -78,7 +83,7 @@ export function renderOKLabViewer(data) {
         scene: {
 
             xaxis: {
-                title: "L",
+                title: { text: "L" },
                 range: [0, 1],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -86,7 +91,7 @@ export function renderOKLabViewer(data) {
             },
 
             yaxis: {
-                title: "a",
+                title: { text: "a" },
                 range: [-0.5, 0.5],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -94,7 +99,7 @@ export function renderOKLabViewer(data) {
             },
 
             zaxis: {
-                title: "b",
+                title: { text: "b" },
                 range: [-0.5, 0.5],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -111,6 +116,7 @@ export function renderOKLabViewer(data) {
     Plotly.newPlot(
         "colour-space-viewer",
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -127,6 +133,8 @@ export function updateOKLabViewer(data) {
     const graph = document.getElementById(
         "colour-space-viewer"
     );
+
+    const planeTraces = graph.data.slice(0, 3);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -151,6 +159,7 @@ export function updateOKLabViewer(data) {
     Plotly.react(
         graph,
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],

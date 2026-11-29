@@ -3,7 +3,7 @@ import {
     // updateInterpolationPath
 } from "./path.js";
 import {
-    createRGBPlaneTraces
+    createPlaneTraces
 } from "./planes.js";
 
 function getThemeColour(variable) {
@@ -26,7 +26,7 @@ export function renderRGBViewer(data) {
     const textColour = getThemeColour("--text");
     const mutedColour = getThemeColour("--muted");
 
-    const planeTraces = createRGBPlaneTraces(data.planes);
+    const planeTraces = createPlaneTraces(data.planes);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -82,7 +82,7 @@ export function renderRGBViewer(data) {
         scene: {
 
             xaxis: {
-                title: "Red",
+                title: { text: "R" },
                 range: [0, 1],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -90,7 +90,7 @@ export function renderRGBViewer(data) {
             },
 
             yaxis: {
-                title: "Green",
+                title: { text: "G" },
                 range: [0, 1],
                 color: textColour,
                 gridcolor: mutedColour,
@@ -98,7 +98,7 @@ export function renderRGBViewer(data) {
             },
 
             zaxis: {
-                title: "Blue",
+                title: { text: "B" },
                 range: [0, 1],
                 color: textColour,
                 gridcolor: mutedColour,
