@@ -49,6 +49,9 @@ function applyTheme(preference) {
     if (window.updateChromaticityTheme) {
         window.updateChromaticityTheme();
     }
+    if (window.update3DViewerTheme) {
+        window.update3DViewerTheme();
+    }
 }
 
 // Open or close dropdown.

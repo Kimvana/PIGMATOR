@@ -69,3 +69,61 @@ export function updatePlane(traceIndex, plane) {
 
 // Expose function to Python through PyScript.
 window.updatePlane = updatePlane;
+
+
+function getThemeColour(variable) {
+
+    const element = document.createElement("span");
+
+    element.style.color = `var(${variable})`;
+    document.body.appendChild(element);
+
+    const colour = getComputedStyle(element).color;
+
+    element.remove();
+
+    return colour;
+}
+
+
+export function update3DViewerTheme() {
+
+    const graph = document.getElementById(
+        "colour-space-viewer"
+    );
+
+    // Nothing to update if no 3D viewer is currently displayed.
+    if (!graph || !graph.data || !graph.layout.scene) {
+        return;
+    }
+
+    const textColour = getThemeColour("--text");
+    const mutedColour = getThemeColour("--muted");
+
+    Plotly.relayout(
+        graph,
+        {
+            "font.color": textColour,
+
+            "scene.xaxis.color": textColour,
+            "scene.yaxis.color": textColour,
+            "scene.zaxis.color": textColour,
+
+            "scene.xaxis.gridcolor": mutedColour,
+            "scene.yaxis.gridcolor": mutedColour,
+            "scene.zaxis.gridcolor": mutedColour,
+
+            "scene.xaxis.zerolinecolor": mutedColour,
+            "scene.yaxis.zerolinecolor": mutedColour,
+            "scene.zaxis.zerolinecolor": mutedColour,
+
+            "scene.xaxis.title.font.color": textColour,
+            "scene.yaxis.title.font.color": textColour,
+            "scene.zaxis.title.font.color": textColour
+        }
+    );
+}
+
+
+// Expose to theme.js
+window.update3DViewerTheme = update3DViewerTheme;
