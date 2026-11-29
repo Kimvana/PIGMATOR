@@ -666,6 +666,7 @@ def generate_colourspace_data(samples, colour_space):
 
     conversions = {
         "rgb": lambda rgb: rgb,
+        "cielab": conv.srgb_to_cielab,
     }
 
     if colour_space not in conversions:

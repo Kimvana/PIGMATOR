@@ -219,3 +219,45 @@ def xyz_to_xy(xyz):
     return x, y
 
 
+# ==========================================
+# CIELAB conversion
+# ==========================================
+
+def xyz_to_cielab(xyz):
+    """Convert CIE XYZ to CIELAB using the D65 reference white."""
+
+    X, Y, Z = xyz
+
+    # D65 reference white
+    Xn = 0.95047
+    Yn = 1.00000
+    Zn = 1.08883
+
+    delta = 6 / 29
+
+    def f(t):
+        if t > delta ** 3:
+            return t ** (1 / 3)
+
+        return t / (3 * delta ** 2) + 4 / 29
+
+    fx = f(X / Xn)
+    fy = f(Y / Yn)
+    fz = f(Z / Zn)
+
+    L = 116 * fy - 16
+    a = 500 * (fx - fy)
+    b = 200 * (fy - fz)
+
+    return L, a, b
+
+
+def srgb_to_cielab(rgb):
+    """Convert encoded sRGB to OKLab."""
+
+    xyz = srgb_to_xyz(rgb)
+
+    return xyz_to_cielab(xyz)
+
+
+

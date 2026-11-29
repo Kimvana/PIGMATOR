@@ -2,6 +2,10 @@ import {
     renderRGBViewer,
     updateRGBViewer
 } from "./colourspace_3d/rgb.js";
+import {
+    renderCIELABViewer,
+    updateCIELABViewer
+} from "./colourspace_3d/cielab.js";
 
 
 // Currently displayed viewer.
@@ -18,6 +22,14 @@ export function renderSelectedColourspace(space, data) {
             renderRGBViewer(data);
         }
 
+    } else if (space === "cielab") {
+
+        if (activeViewer === space) {
+            updateCIELABViewer(data);
+        } else {
+            renderCIELABViewer(data);
+        }
+    
     } else {
 
         throw new Error(
