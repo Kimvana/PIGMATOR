@@ -2,6 +2,9 @@ import {
     createInterpolationTraces
     // updateInterpolationPath
 } from "./path.js";
+import {
+    createRGBPlaneTraces
+} from "./planes.js";
 
 function getThemeColour(variable) {
 
@@ -22,6 +25,8 @@ export function renderRGBViewer(data) {
 
     const textColour = getThemeColour("--text");
     const mutedColour = getThemeColour("--muted");
+
+    const planeTraces = createRGBPlaneTraces(data.planes);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -110,6 +115,7 @@ export function renderRGBViewer(data) {
     Plotly.newPlot(
         "colour-space-viewer",
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -144,6 +150,10 @@ export function updateRGBViewer(data) {
         "colour-space-viewer"
     );
 
+    // Preserve existing plane traces.
+    const planeTraces = graph.data.slice(0, 3);
+
+    // Generate updated interpolation path.
     const pathTraces = createInterpolationTraces(data);
 
     // Preserve the existing waypoint trace and its styling.
@@ -167,6 +177,7 @@ export function updateRGBViewer(data) {
     Plotly.react(
         graph,
         [
+            ...planeTraces,
             ...pathTraces,
             waypointTrace
         ],

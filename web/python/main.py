@@ -687,7 +687,7 @@ def generate_colourspace_data(samples, colour_space):
         for position, colour in samples
     ]
 
-    return {
+    data = {
         "waypoint_x": [point[0] for point in waypoint_values],
         "waypoint_y": [point[1] for point in waypoint_values],
         "waypoint_z": [point[2] for point in waypoint_values],
@@ -698,6 +698,9 @@ def generate_colourspace_data(samples, colour_space):
         "interpolation_z": [point[2] for point in interpolation_values],
         "interpolation_colours": [colour for position, colour in samples],
     }
+    if colour_space == "rgb":
+        data["planes"] = generate_rgb_planes()
+    return data
 
 
 def on_colourspace_change(event):
@@ -709,6 +712,122 @@ def on_colourspace_change(event):
         render_updates()
     else:
         render_updates()
+
+
+def generate_plane(plane, position, resolution=50):
+
+    values = [
+        i / (resolution - 1)
+        for i in range(resolution)
+    ]
+
+    x = []
+    y = []
+    z = []
+    colours = []
+
+    for v in values:
+        for u in values:
+
+            if plane == "xy":
+                point = (u, v, position)
+
+            elif plane == "xz":
+                point = (u, position, v)
+
+            elif plane == "yz":
+                point = (position, u, v)
+
+            x.append(point[0])
+            y.append(point[1])
+            z.append(point[2])
+
+            rgb = [
+                round(channel * 255)
+                for channel in point
+            ]
+
+            colours.append(
+                "#{:02x}{:02x}{:02x}".format(*rgb)
+            )
+
+    i_indices = []
+    j_indices = []
+    k_indices = []
+
+    for row in range(resolution - 1):
+        for col in range(resolution - 1):
+
+            p00 = row * resolution + col
+            p10 = p00 + 1
+            p01 = p00 + resolution
+            p11 = p01 + 1
+
+            i_indices.extend([p00, p10])
+            j_indices.extend([p10, p11])
+            k_indices.extend([p01, p01])
+
+    return {
+        "x": x,
+        "y": y,
+        "z": z,
+        "i": i_indices,
+        "j": j_indices,
+        "k": k_indices,
+        "colours": colours,
+    }
+
+
+def generate_rgb_planes(resolution=50, positions=None):
+    """Generate three coloured orthogonal planes in RGB space."""
+
+    if resolution < 2:
+        raise ValueError("Resolution must be at least 2.")
+
+    if positions is None:
+        positions = {
+            "xy": 0.0,
+            "xz": 0.0,
+            "yz": 0.0,
+        }
+
+    return {
+        "xy": generate_plane("xy", positions["xy"], resolution),
+        "xz": generate_plane("xz", positions["xz"], resolution),
+        "yz": generate_plane("yz", positions["yz"], resolution),
+    }
+
+
+def update_rgb_plane(name, position):
+
+    if name not in ("xy", "xz", "yz"):
+        raise ValueError(f"Invalid plane: {name}")
+
+    plane = generate_plane(name, position)
+
+    js_plane = js.JSON.parse(json.dumps(plane))
+
+    js.window.updateRGBPlane(name, js_plane)
+
+
+@when("change", "#xy-plane-slider")
+@when("change", "#xz-plane-slider")
+@when("change", "#yz-plane-slider")
+def on_plane_slider_change(event):
+
+    slider_id = event.target.id
+
+    plane_names = {
+        "xy-plane-slider": "xy",
+        "xz-plane-slider": "xz",
+        "yz-plane-slider": "yz",
+    }
+
+    plane_name = plane_names[slider_id]
+
+    position = float(event.target.value)
+
+    update_rgb_plane(plane_name, position)
 
 
 # ==========================================

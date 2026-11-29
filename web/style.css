@@ -702,6 +702,20 @@ body {
     flex-shrink: 0;
 }
 
+.plane-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.plane-controls label {
+    display: block;
+}
+
+.plane-controls input[type="range"] {
+    width: 100%;
+}
+
 
 /* ==========================================
    Interpolation method selector
