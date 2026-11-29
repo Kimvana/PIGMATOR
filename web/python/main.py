@@ -23,6 +23,8 @@ interpolation_method = "srgb"
 
 chromaticity_initialized = False
 
+selected_colourspace = "xy"
+
 
 # ==========================================
 # Colour calculations
@@ -656,6 +658,57 @@ def generate_chromaticity_waypoint_data(samples=None):
 
 
 # ==========================================
+# 3D viewer
+# ==========================================
+
+def generate_colourspace_data(samples, colour_space):
+    """Generate waypoint and interpolation data for a 3D colour space."""
+
+    conversions = {
+        "rgb": lambda rgb: rgb,
+    }
+
+    if colour_space not in conversions:
+        raise ValueError(
+            f"Unsupported colour space: {colour_space}"
+        )
+
+    convert = conversions[colour_space]
+
+    waypoint_values = [
+        convert(conv.hex_to_srgb(colour))
+        for colour in waypoints
+    ]
+
+    interpolation_values = [
+        convert(conv.hex_to_srgb(colour))
+        for position, colour in samples
+    ]
+
+    return {
+        "waypoint_x": [point[0] for point in waypoint_values],
+        "waypoint_y": [point[1] for point in waypoint_values],
+        "waypoint_z": [point[2] for point in waypoint_values],
+        "waypoint_colours": list(waypoints),
+
+        "interpolation_x": [point[0] for point in interpolation_values],
+        "interpolation_y": [point[1] for point in interpolation_values],
+        "interpolation_z": [point[2] for point in interpolation_values],
+    }
+
+
+def on_colourspace_change(event):
+    global selected_colourspace
+
+    selected_colourspace = event.target.value
+
+    if selected_colourspace == "xy":
+        render_updates()
+    else:
+        render_updates()
+
+
+# ==========================================
 # Palette preview
 # ==========================================
 
@@ -771,7 +824,7 @@ def render_palette_preview():
     # Tritanopia representation.
     render_palette_preview_base("tritanopia", samples)
 
-    return
+    return samples
 
 
 # ==========================================
@@ -790,12 +843,45 @@ def interpolation_method_changed(event):
 
 
 # ==========================================
+# 3D viewer method selection
+# ==========================================
+
+@when("change", "#colour-space-selector")
+def colourspace_changed(event):
+
+    global selected_colourspace
+    global chromaticity_initialized
+
+    selected_colourspace = event.target.value
+
+    # Force reinitialisation when returning to chromaticity.
+    if selected_colourspace == "xy":
+        chromaticity_initialized = False
+
+    render_updates()
+
+
+# ==========================================
 # Renderer updates
 # ==========================================
 
 def render_updates():
     samples = render_palette_preview()
-    render_chromaticity_diagram(samples)
+    if selected_colourspace == "xy":
+        js.window.setActiveColourspace("xy")
+        render_chromaticity_diagram(samples)
+
+    else:
+        data = generate_colourspace_data(
+            samples,
+            selected_colourspace
+        )
+        js_data = js.JSON.parse(json.dumps(data))
+
+        js.window.renderSelectedColourspace(
+            selected_colourspace,
+            js_data
+        )
 
 
 # ==========================================
