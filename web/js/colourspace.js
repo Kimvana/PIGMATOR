@@ -6,6 +6,10 @@ import {
     renderCIELABViewer,
     updateCIELABViewer
 } from "./colourspace_3d/cielab.js";
+import {
+    renderOKLabViewer,
+    updateOKLabViewer
+} from "./colourspace_3d/oklab.js";
 
 
 // Currently displayed viewer.
@@ -30,6 +34,14 @@ export function renderSelectedColourspace(space, data) {
             renderCIELABViewer(data);
         }
     
+    } else if (space === "oklab") {
+
+        if (activeViewer === space) {
+            updateOKLabViewer(data);
+        } else {
+            renderOKLabViewer(data);
+        }
+
     } else {
 
         throw new Error(
