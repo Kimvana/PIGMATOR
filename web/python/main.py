@@ -1191,6 +1191,27 @@ def render_updates():
 
 
 # ==========================================
+# export button
+# ==========================================
+
+async def export_shareable_link(event=None):
+
+    query_string = uc.generate_url_parameters(
+        waypoints=waypoints,
+        viewer=selected_colourspace,
+        interpolator=interpolation_method,
+        plane_positions=plane_positions,
+    )
+
+    success = await js.exportPigmatorLink(query_string)
+
+    if success:
+        print("PIGMATOR link copied to clipboard.")
+    else:
+        print("Could not copy PIGMATOR link.")
+
+
+# ==========================================
 # Initialisation functions
 # ==========================================
 

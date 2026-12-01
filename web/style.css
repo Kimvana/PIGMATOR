@@ -82,6 +82,44 @@ body {
 
 
 
+/* ==========================================
+   Export link button
+   ========================================== */
+
+#export-link-button {
+    background-color: var(--panel);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    font-family: inherit;
+    font-size: 13px;
+    /* font-size: 1rem; */
+    /* font-weight: 500; */
+
+    padding: 7px 10px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+#export-link-button:hover {
+    background-color: var(--input);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+#export-link-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+
 /* ------------------------------------------
    Theme selector
    ------------------------------------------ */

@@ -47,6 +47,30 @@ PLANE_AXES = {
 
 HEX_PATTERN = re.compile(r"^[0-9a-fA-F]{6}$")
 
+DEFAULT_WAYPOINTS = ["#3478b8"]
+
+DEFAULT_VIEWER = "xy"
+
+DEFAULT_INTERPOLATOR = "srgb"
+
+DEFAULT_PLANE_POSITIONS = {
+    "rgb": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+    "cielab": {
+        "xy": -127.0,
+        "xz": -127.0,
+        "yz": 0.0,
+    },
+    "oklab": {
+        "xy": -0.5,
+        "xz": -0.5,
+        "yz": 0.0,
+    },
+}
+
 
 def _get_parameter(parameters, name, default=None):
     """Retrieve a parameter and reject duplicate occurrences."""
@@ -372,3 +396,120 @@ def parse_url_config(
         "warnings": warnings,
     }
 
+
+# --------------------------------------------------
+# URL generator
+# --------------------------------------------------
+
+def _format_parameter_value(value):
+    """Format numeric URL parameters without unnecessary decimals."""
+
+    return format(float(value), ".15g")
+
+
+def generate_url_parameters(
+    waypoints,
+    viewer,
+    interpolator,
+    plane_positions,
+    default_waypoints=None,
+    default_viewer=DEFAULT_VIEWER,
+    default_interpolator=DEFAULT_INTERPOLATOR,
+    default_plane_positions=None,
+):
+    """
+    Generate URL parameters for the simple link export.
+
+    Only settings differing from their defaults are exported.
+
+    Palette colours are always exported as six-digit hexadecimal.
+    Only plane positions belonging to the selected 3D viewer
+    are considered.
+    """
+
+    if default_waypoints is None:
+        default_waypoints = DEFAULT_WAYPOINTS
+
+    if default_plane_positions is None:
+        default_plane_positions = DEFAULT_PLANE_POSITIONS
+
+    if viewer not in VALID_VIEWERS:
+        raise ValueError(f"Unsupported viewer: '{viewer}'.")
+
+    if interpolator not in VALID_INTERPOLATORS:
+        raise ValueError(
+            f"Unsupported interpolator: '{interpolator}'."
+        )
+
+    parameters = []
+
+    # --------------------------------------------------
+    # Viewer
+    # --------------------------------------------------
+
+    if viewer != default_viewer:
+        parameters.append(("viewer", viewer))
+
+    # --------------------------------------------------
+    # Interpolation method
+    # --------------------------------------------------
+
+    if interpolator != default_interpolator:
+        parameters.append(("interpolator", interpolator))
+
+    # --------------------------------------------------
+    # Palette
+    # --------------------------------------------------
+
+    normalised_waypoints = [
+        colour.lower()
+        for colour in waypoints
+    ]
+
+    normalised_defaults = [
+        colour.lower()
+        for colour in default_waypoints
+    ]
+
+    if normalised_waypoints != normalised_defaults:
+
+        # Validate and remove '#' prefixes.
+        hex_colours = parse_hex_palette(
+            ";".join(
+                colour.lstrip("#")
+                for colour in normalised_waypoints
+            )
+        )
+
+        parameters.append(("type", "hex"))
+
+        parameters.append((
+            "colors",
+            ";".join(
+                colour[1:]
+                for colour in hex_colours
+            ),
+        ))
+
+    # --------------------------------------------------
+    # Relevant plane positions
+    # --------------------------------------------------
+
+    if viewer in ("rgb", "cielab", "oklab"):
+
+        current_positions = plane_positions[viewer]
+        default_positions = default_plane_positions[viewer]
+
+        for plane in ("xy", "xz", "yz"):
+
+            position = float(current_positions[plane])
+            default = float(default_positions[plane])
+
+            if position != default:
+
+                parameters.append((
+                    f"plane_{viewer}_{plane}",
+                    _format_parameter_value(position),
+                ))
+
+    return urlencode(parameters).replace("%3B", ";")

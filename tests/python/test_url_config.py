@@ -10,6 +10,7 @@ from url_config import (
     parse_hex_palette,
     parse_url_config,
     parse_palette,
+    generate_url_parameters
 )
 
 
@@ -198,6 +199,194 @@ class TestURLConfig(unittest.TestCase):
     def test_empty_palette_entry(self):
         with self.assertRaises(ValueError):
             parse_palette("255,0,0;;0,255,0", "rgb")
+
+
+class TestURLExport(unittest.TestCase):
+
+    def setUp(self):
+
+        self.waypoints = ["#3478b8"]
+
+        self.plane_positions = {
+            "rgb": {
+                "xy": 0.0,
+                "xz": 0.0,
+                "yz": 0.0,
+            },
+            "cielab": {
+                "xy": -127.0,
+                "xz": -127.0,
+                "yz": 0.0,
+            },
+            "oklab": {
+                "xy": -0.5,
+                "xz": -0.5,
+                "yz": 0.0,
+            },
+        }
+
+    def generate(self, **overrides):
+
+        settings = {
+            "waypoints": self.waypoints,
+            "viewer": "xy",
+            "interpolator": "srgb",
+            "plane_positions": self.plane_positions,
+        }
+
+        settings.update(overrides)
+
+        return generate_url_parameters(**settings)
+
+    def test_default_configuration(self):
+
+        self.assertEqual(self.generate(), "")
+
+    def test_changed_viewer(self):
+
+        self.assertEqual(
+            self.generate(viewer="rgb"),
+            "viewer=rgb",
+        )
+
+    def test_changed_interpolator(self):
+
+        self.assertEqual(
+            self.generate(interpolator="oklab"),
+            "interpolator=oklab",
+        )
+
+    def test_changed_palette(self):
+
+        result = self.generate(
+            waypoints=["#ff0000", "#00ff00", "#0000ff"]
+        )
+
+        self.assertEqual(
+            result,
+            "type=hex&colors=ff0000%3B00ff00%3B0000ff",
+        )
+
+    def test_unchanged_palette_is_omitted(self):
+
+        self.assertEqual(
+            self.generate(
+                waypoints=["#3478B8"]
+            ),
+            "",
+        )
+
+    def test_changed_plane_position(self):
+
+        positions = {
+            space: values.copy()
+            for space, values in self.plane_positions.items()
+        }
+
+        positions["rgb"]["xy"] = 0.5
+
+        self.assertEqual(
+            self.generate(
+                viewer="rgb",
+                plane_positions=positions,
+            ),
+            "viewer=rgb&plane_rgb_xy=0.5",
+        )
+
+    def test_only_selected_viewer_planes_are_exported(self):
+
+        positions = {
+            space: values.copy()
+            for space, values in self.plane_positions.items()
+        }
+
+        positions["rgb"]["xy"] = 0.5
+        positions["cielab"]["xy"] = 25.0
+
+        result = self.generate(
+            viewer="rgb",
+            plane_positions=positions,
+        )
+
+        self.assertEqual(
+            result,
+            "viewer=rgb&plane_rgb_xy=0.5",
+        )
+
+    def test_changed_planes_are_exported_together(self):
+
+        positions = {
+            space: values.copy()
+            for space, values in self.plane_positions.items()
+        }
+
+        positions["cielab"]["xy"] = 25.0
+        positions["cielab"]["yz"] = 60.0
+
+        result = self.generate(
+            viewer="cielab",
+            plane_positions=positions,
+        )
+
+        self.assertEqual(
+            result,
+            "viewer=cielab"
+            "&plane_cielab_xy=25"
+            "&plane_cielab_yz=60",
+        )
+
+    def test_xy_viewer_does_not_export_planes(self):
+
+        positions = {
+            space: values.copy()
+            for space, values in self.plane_positions.items()
+        }
+
+        positions["rgb"]["xy"] = 0.5
+
+        self.assertEqual(
+            self.generate(
+                viewer="xy",
+                plane_positions=positions,
+            ),
+            "",
+        )
+
+    def test_combined_configuration(self):
+
+        positions = {
+            space: values.copy()
+            for space, values in self.plane_positions.items()
+        }
+
+        positions["oklab"]["xy"] = 0.2
+
+        result = self.generate(
+            waypoints=["#ff0000", "#0000ff"],
+            viewer="oklab",
+            interpolator="hsl",
+            plane_positions=positions,
+        )
+
+        self.assertEqual(
+            result,
+            "viewer=oklab"
+            "&interpolator=hsl"
+            "&type=hex"
+            "&colors=ff0000%3B0000ff"
+            "&plane_oklab_xy=0.2",
+        )
+
+    def test_invalid_viewer_is_rejected(self):
+
+        with self.assertRaises(ValueError):
+            self.generate(viewer="invalid")
+
+    def test_invalid_interpolator_is_rejected(self):
+
+        with self.assertRaises(ValueError):
+            self.generate(interpolator="invalid")
+
 
 if __name__ == "__main__":
     unittest.main()
