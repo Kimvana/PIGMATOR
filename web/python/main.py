@@ -9,6 +9,7 @@ from interpolation import interpolate_palette
 import vision
 import conversions as conv
 import assetloader as al
+import url_config as uc
 
 
 # ==========================================
@@ -1190,9 +1191,79 @@ def render_updates():
 
 
 # ==========================================
+# Initialisation functions
+# ==========================================
+
+def initialise_application():
+    """
+    Initialise PIGMATOR using URL configuration where supplied.
+    """
+
+    global waypoints
+    global interpolation_method
+    global selected_colourspace
+    global plane_positions
+    global chromaticity_initialized
+
+    # Read the browser URL query string.
+    query_string = str(js.window.location.search)
+
+    # Parse configuration.
+    try:
+        config = uc.parse_url_config(
+            query_string=query_string,
+            plane_defaults=plane_positions,
+            plane_config=PLANE_CONFIG,
+            default_viewer="xy",
+            default_interpolator="srgb",
+        )
+
+    except ValueError as error:
+        print(f"URL configuration error: {error}")
+        print("Using default PIGMATOR configuration.")
+        return initialise_default_configuration()
+
+    # Apply palette if supplied.
+    if config["waypoints"] is not None:
+        waypoints = config["waypoints"]
+
+    # Apply interpolation and viewer.
+    interpolation_method = config["interpolator"]
+    selected_colourspace = config["viewer"]
+
+    # Apply plane positions.
+    plane_positions = config["plane_positions"]
+
+    # Update HTML selectors.
+    document.getElementById(
+        "interpolation-method"
+    ).value = interpolation_method
+
+    document.getElementById(
+        "colour-space-selector"
+    ).value = selected_colourspace
+
+    # Display parser warnings.
+    for warning in config["warnings"]:
+        print(f"URL configuration warning: {warning}")
+
+    # Initialise the interface.
+    initialise_default_configuration()
+
+
+def initialise_default_configuration():
+    """Initialise the application using its existing defaults."""
+
+    global chromaticity_initialized
+
+    chromaticity_initialized = False
+
+    configure_plane_controls(selected_colourspace)
+    render_waypoints()
+
+
+# ==========================================
 # Initialisation
 # ==========================================
 
-render_waypoints()
-render_chromaticity_diagram()
-configure_plane_controls(selected_colourspace)
+initialise_application()

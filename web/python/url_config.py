@@ -1,0 +1,374 @@
+
+"""
+URL configuration parsing for PIGMATOR.
+
+This module is independent of the browser interface and
+the main application.
+"""
+
+from urllib.parse import parse_qs, urlencode
+import math
+import re
+
+import conversions as conv
+
+
+VALID_VIEWERS = (
+    "xy",
+    "rgb",
+    "cielab",
+    "oklab",
+)
+
+VALID_INTERPOLATORS = (
+    "srgb",
+    "linrgb",
+    "hsv",
+    "hsl",
+    "oklab",
+)
+
+VALID_INPUT_TYPES = (
+    "hex",
+    "rgb",
+    "rgb01",
+    "hsl",
+    "hsv",
+    "oklab",
+    "cielab",
+    "xyz",
+)
+
+PLANE_AXES = {
+    "xy": 2,
+    "xz": 1,
+    "yz": 0,
+}
+
+HEX_PATTERN = re.compile(r"^[0-9a-fA-F]{6}$")
+
+
+def _get_parameter(parameters, name, default=None):
+    """Retrieve a parameter and reject duplicate occurrences."""
+
+    values = parameters.get(name)
+
+    if values is None:
+        return default
+
+    if len(values) != 1:
+        raise ValueError(
+            f"URL parameter '{name}' must occur only once."
+        )
+
+    return values[0]
+
+
+def parse_hex_palette(value):
+    """
+    Parse a semicolon-separated palette of six-digit hex colours.
+
+    The URL representation does not include '#' characters.
+
+    Returns hexadecimal strings with '#' prefixes, as expected
+    by the existing PIGMATOR application.
+    """
+
+    if not value:
+        raise ValueError("The palette cannot be empty.")
+
+    colours = value.split(";")
+
+    if any(not HEX_PATTERN.fullmatch(c) for c in colours):
+        raise ValueError(
+            "Invalid hexadecimal palette. "
+            "Use six-digit hexadecimal colours without '#', "
+            "separated by semicolons."
+        )
+
+    return [
+        f"#{colour.lower()}"
+        for colour in colours
+    ]
+
+
+def parse_palette(value, input_type):
+    """
+    Parse a semicolon-separated palette and convert it
+    into the application's internal hexadecimal sRGB format.
+
+    Components within each colour are comma-separated.
+    """
+
+    if not value:
+        raise ValueError("The palette cannot be empty.")
+
+    colours = value.split(";")
+
+    if any(not colour.strip() for colour in colours):
+        raise ValueError("The palette contains an empty colour.")
+
+    if input_type == "hex":
+        return parse_hex_palette(value)
+
+    result = []
+
+    for colour in colours:
+
+        try:
+            components = [
+                float(component.strip())
+                for component in colour.split(",")
+            ]
+        except ValueError:
+            raise ValueError(
+                f"Invalid numeric colour: '{colour}'."
+            )
+
+        if len(components) != 3:
+            raise ValueError(
+                f"Each {input_type} colour must contain "
+                "exactly three components."
+            )
+
+        if not all(math.isfinite(c) for c in components):
+            raise ValueError(
+                f"Colour '{colour}' contains a non-finite value."
+            )
+
+        if input_type == "rgb":
+            if not all(0 <= c <= 255 for c in components):
+                raise ValueError(
+                    "RGB components must be between 0 and 255."
+                )
+
+            srgb = tuple(c / 255 for c in components)
+
+        elif input_type == "rgb01":
+            if not all(0 <= c <= 1 for c in components):
+                raise ValueError(
+                    "RGB01 components must be between 0 and 1."
+                )
+
+            srgb = tuple(components)
+
+        elif input_type == "hsl":
+            h, s, l = components
+
+            if not 0 <= h <= 360 or not 0 <= s <= 100 or not 0 <= l <= 100:
+                raise ValueError(
+                    "HSL requires hue between 0 and 360, "
+                    "and saturation/lightness between 0 and 100."
+                )
+
+            srgb = conv.hsl_to_srgb((
+                h / 360,
+                s / 100,
+                l / 100,
+            ))
+
+        elif input_type == "hsv":
+            h, s, v = components
+
+            if not 0 <= h <= 360 or not 0 <= s <= 100 or not 0 <= v <= 100:
+                raise ValueError(
+                    "HSV requires hue between 0 and 360, "
+                    "and saturation/value between 0 and 100."
+                )
+
+            srgb = conv.hsv_to_srgb((
+                h / 360,
+                s / 100,
+                v / 100,
+            ))
+
+        elif input_type == "oklab":
+            srgb = conv.oklab_to_srgb(components)
+
+        elif input_type == "cielab":
+            srgb = conv.cielab_to_srgb(components)
+
+        elif input_type == "xyz":
+            srgb = conv.xyz_to_srgb(components)
+
+        else:
+            raise ValueError(
+                f"Unsupported input type: '{input_type}'."
+            )
+
+        result.append(conv.srgb_to_hex(srgb))
+
+    return result
+
+
+def parse_url_config(
+    query_string,
+    plane_defaults,
+    plane_config,
+    default_viewer="xy",
+    default_interpolator="srgb",
+):
+    """
+    Parse PIGMATOR URL configuration.
+
+    Parameters
+    ----------
+    query_string : str
+        Browser URL query string, including or excluding '?'.
+
+    plane_defaults : dict
+        Existing plane_positions dictionary from main.py.
+
+    plane_config : dict
+        Existing PLANE_CONFIG dictionary from main.py.
+
+    default_viewer : str
+        Default viewer identifier.
+
+    default_interpolator : str
+        Default interpolation method.
+
+    Returns
+    -------
+    dict
+        Validated application configuration.
+    """
+
+    query_string = query_string.lstrip("?")
+
+    parameters = parse_qs(
+        query_string,
+        keep_blank_values=True,
+    )
+
+    warnings = []
+
+    # --------------------------------------------------
+    # Viewer
+    # --------------------------------------------------
+
+    viewer = _get_parameter(
+        parameters,
+        "viewer",
+        default_viewer,
+    )
+
+    if viewer not in VALID_VIEWERS:
+        warnings.append(
+            f"Unknown viewer '{viewer}'. "
+            f"Using '{default_viewer}'."
+        )
+        viewer = default_viewer
+
+    # --------------------------------------------------
+    # Interpolation method
+    # --------------------------------------------------
+
+    interpolator = _get_parameter(
+        parameters,
+        "interpolator",
+        default_interpolator,
+    )
+
+    if interpolator not in VALID_INTERPOLATORS:
+        warnings.append(
+            f"Unknown interpolator '{interpolator}'. "
+            f"Using '{default_interpolator}'."
+        )
+        interpolator = default_interpolator
+
+    # --------------------------------------------------
+    # Palette and input type
+    # --------------------------------------------------
+
+    colours_value = _get_parameter(
+        parameters,
+        "colors",
+    )
+
+    input_type = _get_parameter(
+        parameters,
+        "type",
+    )
+
+    if colours_value is not None and input_type is None:
+        raise ValueError(
+            "The 'type' parameter is required "
+            "when supplying a palette."
+        )
+
+    if input_type is None:
+        input_type = "hex"
+
+    if input_type not in VALID_INPUT_TYPES:
+        raise ValueError(
+            f"Unsupported input type: '{input_type}'."
+        )
+
+    waypoints = None
+
+    if colours_value is not None:
+        waypoints = parse_palette(
+            colours_value,
+            input_type,
+        )
+
+    # --------------------------------------------------
+    # Plane positions
+    # --------------------------------------------------
+
+    positions = {
+        space: values.copy()
+        for space, values in plane_defaults.items()
+    }
+
+    for space in ("rgb", "cielab", "oklab"):
+
+        ranges = plane_config[space]["coordinate_ranges"]
+
+        for plane, axis in PLANE_AXES.items():
+
+            parameter_name = f"plane_{space}_{plane}"
+
+            value = _get_parameter(
+                parameters,
+                parameter_name,
+            )
+
+            if value is None:
+                continue
+
+            try:
+                position = float(value)
+
+                if not math.isfinite(position):
+                    raise ValueError
+
+            except ValueError:
+                warnings.append(
+                    f"Invalid value for '{parameter_name}'. "
+                    "Using the default."
+                )
+                continue
+
+            minimum, maximum = ranges[axis]
+
+            if not minimum <= position <= maximum:
+                warnings.append(
+                    f"'{parameter_name}' is outside its "
+                    f"valid range ({minimum} to {maximum}). "
+                    "Using the default."
+                )
+                continue
+
+            positions[space][plane] = position
+
+    return {
+        "viewer": viewer,
+        "interpolator": interpolator,
+        "input_type": input_type,
+        "waypoints": waypoints,
+        "plane_positions": positions,
+        "warnings": warnings,
+    }
+

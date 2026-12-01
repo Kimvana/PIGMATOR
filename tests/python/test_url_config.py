@@ -1,0 +1,203 @@
+"""
+To run, navigate to the python directory in /web
+then, python -m unittest discover -s ..\..\tests\python
+"""
+
+
+import unittest
+
+from url_config import (
+    parse_hex_palette,
+    parse_url_config,
+    parse_palette,
+)
+
+
+PLANE_DEFAULTS = {
+    "rgb": {"xy": 0.0, "xz": 0.0, "yz": 0.0},
+    "cielab": {"xy": -127.0, "xz": -127.0, "yz": 0.0},
+    "oklab": {"xy": -0.5, "xz": -0.5, "yz": 0.0},
+}
+
+PLANE_CONFIG = {
+    "rgb": {
+        "coordinate_ranges": (
+            (0, 1), (0, 1), (0, 1)
+        )
+    },
+    "cielab": {
+        "coordinate_ranges": (
+            (0, 100), (-128, 127), (-128, 127)
+        )
+    },
+    "oklab": {
+        "coordinate_ranges": (
+            (0, 1), (-0.5, 0.5), (-0.5, 0.5)
+        )
+    },
+}
+
+
+class TestURLConfig(unittest.TestCase):
+
+    def test_hex_palette(self):
+        result = parse_hex_palette(
+            "ff0000;00ff00;0000ff"
+        )
+
+        self.assertEqual(
+            result,
+            ["#ff0000", "#00ff00", "#0000ff"]
+        )
+
+    def test_missing_type_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_url_config(
+                "?colors=ff0000",
+                PLANE_DEFAULTS,
+                PLANE_CONFIG,
+            )
+
+    def test_basic_configuration(self):
+        result = parse_url_config(
+            "?type=hex&colors=ff0000;00ff00"
+            "&viewer=oklab&interpolator=oklab",
+            PLANE_DEFAULTS,
+            PLANE_CONFIG,
+        )
+
+        self.assertEqual(result["viewer"], "oklab")
+        self.assertEqual(result["interpolator"], "oklab")
+        self.assertEqual(
+            result["waypoints"],
+            ["#ff0000", "#00ff00"],
+        )
+
+    def test_plane_positions(self):
+        result = parse_url_config(
+            "?plane_oklab_xy=0.2"
+            "&plane_oklab_xz=-0.1"
+            "&plane_oklab_yz=0.7",
+            PLANE_DEFAULTS,
+            PLANE_CONFIG,
+        )
+
+        self.assertEqual(
+            result["plane_positions"]["oklab"],
+            {
+                "xy": 0.2,
+                "xz": -0.1,
+                "yz": 0.7,
+            }
+        )
+
+    def test_invalid_plane_position(self):
+        result = parse_url_config(
+            "?plane_rgb_xy=2.0",
+            PLANE_DEFAULTS,
+            PLANE_CONFIG,
+        )
+
+        self.assertEqual(
+            result["plane_positions"]["rgb"]["xy"],
+            0.0,
+        )
+
+        self.assertTrue(result["warnings"])
+
+    def test_invalid_hex_palette(self):
+        with self.assertRaises(ValueError):
+            parse_hex_palette(
+                "ff0000;not-a-colour"
+            )
+
+    def test_rgb_palette(self):
+        result = parse_palette(
+            "255,0,0;0,255,0;0,0,255",
+            "rgb",
+        )
+
+        self.assertEqual(
+            result,
+            ["#ff0000", "#00ff00", "#0000ff"],
+        )
+
+    def test_rgb01_palette(self):
+        result = parse_palette(
+            "1,0,0;0,1,0;0,0,1",
+            "rgb01",
+        )
+
+        self.assertEqual(
+            result,
+            ["#ff0000", "#00ff00", "#0000ff"],
+        )
+
+    def test_hsl_palette(self):
+        result = parse_palette(
+            "0,100,50;120,100,50;240,100,50",
+            "hsl",
+        )
+
+        self.assertEqual(
+            result,
+            ["#ff0000", "#00ff00", "#0000ff"],
+        )
+
+    def test_hsv_palette(self):
+        result = parse_palette(
+            "0,100,100;120,100,100;240,100,100",
+            "hsv",
+        )
+
+        self.assertEqual(
+            result,
+            ["#ff0000", "#00ff00", "#0000ff"],
+        )
+
+    def test_oklab_palette(self):
+        result = parse_palette(
+            "0.627955,0.224863,0.125846",
+            "oklab",
+        )
+
+        self.assertEqual(result, ["#ff0000"])
+
+    def test_cielab_palette(self):
+        result = parse_palette(
+            "53.2408,80.0925,67.2032",
+            "cielab",
+        )
+
+        self.assertEqual(result, ["#ff0000"])
+
+    def test_xyz_palette(self):
+        result = parse_palette(
+            "0.4124564,0.2126729,0.0193339",
+            "xyz",
+        )
+
+        self.assertEqual(result, ["#ff0000"])
+
+    def test_invalid_component_count(self):
+        with self.assertRaises(ValueError):
+            parse_palette("255,0", "rgb")
+
+    def test_invalid_rgb_range(self):
+        with self.assertRaises(ValueError):
+            parse_palette("256,0,0", "rgb")
+
+    def test_invalid_rgb01_range(self):
+        with self.assertRaises(ValueError):
+            parse_palette("1.1,0,0", "rgb01")
+
+    def test_invalid_palette_component(self):
+        with self.assertRaises(ValueError):
+            parse_palette("255,abc,0", "rgb")
+
+    def test_empty_palette_entry(self):
+        with self.assertRaises(ValueError):
+            parse_palette("255,0,0;;0,255,0", "rgb")
+
+if __name__ == "__main__":
+    unittest.main()
