@@ -17,7 +17,7 @@ import url_config as uc
 # ==========================================
 
 waypoints = [
-    "#3478b8"
+    conv.hex_to_xyz("#3478b8")
 ]
 
 interpolation_method = "srgb"
@@ -86,6 +86,15 @@ plane_positions = {
 # Colour calculations
 # ==========================================
 
+def get_waypoint_hex_colours():
+    """Generate display colours from canonical XYZ waypoints."""
+
+    return [
+        conv.xyz_to_hex(colour)
+        for colour in waypoints
+    ]
+
+
 def is_valid_hex(colour):
     """Check whether a colour is a valid six-digit hex value."""
 
@@ -133,7 +142,9 @@ def render_waypoints():
 
     html = ""
 
-    for index, colour in enumerate(waypoints):
+    waypoints_hex = get_waypoint_hex_colours()
+
+    for index, colour in enumerate(waypoints_hex):
 
         number = index + 1
         text_colour = get_contrasting_text_colour(colour)
@@ -247,7 +258,7 @@ def add_waypoint(index):
 
     index = max(0, min(index, len(waypoints)))
 
-    waypoints.insert(index, "#808080")
+    waypoints.insert(index, conv.hex_to_xyz("#808080"))
 
     render_waypoints()
 
@@ -313,7 +324,7 @@ def waypoint_input_changed(event):
 
         colour = target.value.lower()
 
-        waypoints[index] = colour
+        waypoints[index] = conv.hex_to_xyz(colour)
 
         hex_input = waypoint_item.querySelector(
             ".waypoint-hex-input"
@@ -331,7 +342,7 @@ def waypoint_input_changed(event):
 
         if is_valid_hex(colour):
 
-            waypoints[index] = colour
+            waypoints[index] = conv.hex_to_xyz(colour)
 
             picker = waypoint_item.querySelector(
                 ".waypoint-colour-picker"
@@ -496,9 +507,7 @@ def generate_chromaticity_data():
     waypoint_xy = []
 
     for colour in waypoints:
-        rgb = conv.hex_to_srgb(colour)
-        xyz = conv.srgb_to_xyz(rgb)
-        xy = conv.xyz_to_xy(xyz)
+        xy = conv.xyz_to_xy(colour)
 
         waypoint_xy.append(xy)
 
@@ -510,7 +519,7 @@ def generate_chromaticity_data():
         "wavelengths": list(wavelengths),
         "waypoint_x": [point[0] for point in waypoint_xy],
         "waypoint_y": [point[1] for point in waypoint_xy],
-        "waypoint_colours": list(waypoints),
+        "waypoint_colours": get_waypoint_hex_colours(),
         "background": background,
     }
 
@@ -522,13 +531,6 @@ def generate_chromaticity_background(width=320, height=360):
 
     # Close the polygon using the line of purples.
     polygon = list(spectral_xy) + [spectral_xy[0]]
-
-    # Standard XYZ (D65) to linear sRGB matrix.
-    xyz_to_linear_rgb = (
-        (3.2404542, -1.5371385, -0.4985314),
-        (-0.9692660, 1.8760108, 0.0415560),
-        (0.0556434, -0.2040259, 1.0572252),
-    )
 
     x_min, x_max = 0.0, 0.8
     y_min, y_max = 0.0, 0.9
@@ -590,13 +592,7 @@ def generate_chromaticity_background(width=320, height=360):
 
             # Convert XYZ to linear sRGB.
             # Convert XYZ to linear sRGB.
-            linear_rgb = tuple(
-                sum(
-                    xyz_to_linear_rgb[i][j] * xyz[j]
-                    for j in range(3)
-                )
-                for i in range(3)
-            )
+            linear_rgb = conv.xyz_to_linear_srgb(xyz)
 
             # Remove negative RGB components.
             linear_rgb = tuple(
@@ -676,16 +672,14 @@ def generate_chromaticity_waypoint_data(samples=None):
     waypoint_xy = []
 
     for colour in waypoints:
-        rgb = conv.hex_to_srgb(colour)
-        xyz = conv.srgb_to_xyz(rgb)
-        xy = conv.xyz_to_xy(xyz)
+        xy = conv.xyz_to_xy(colour)
 
         waypoint_xy.append(xy)
 
     data = {
         "waypoint_x": [point[0] for point in waypoint_xy],
         "waypoint_y": [point[1] for point in waypoint_xy],
-        "waypoint_colours": list(waypoints),
+        "waypoint_colours": get_waypoint_hex_colours(),
     }
 
     # Convert interpolated samples to chromaticity coordinates.
@@ -694,10 +688,7 @@ def generate_chromaticity_waypoint_data(samples=None):
         interpolation_xy = []
 
         for position, colour in samples:
-            rgb = conv.hex_to_srgb(colour)
-            xyz = conv.srgb_to_xyz(rgb)
-            xy = conv.xyz_to_xy(xyz)
-
+            xy = conv.xyz_to_xy(colour)
             interpolation_xy.append(xy)
 
         data["interpolation_x"] = [
@@ -720,39 +711,21 @@ def generate_chromaticity_waypoint_data(samples=None):
 def generate_colourspace_data(samples, colour_space):
     """Generate waypoint and interpolation data for a 3D colour space."""
 
-    conversions = {
-        "rgb": lambda rgb: rgb,
-        "cielab": conv.srgb_to_cielab,
-        "oklab": conv.srgb_to_oklab,
-    }
-
-    if colour_space not in conversions:
-        raise ValueError(
-            f"Unsupported colour space: {colour_space}"
-        )
-
-    convert = conversions[colour_space]
-
-    waypoint_values = [
-        convert(conv.hex_to_srgb(colour))
-        for colour in waypoints
-    ]
-
-    interpolation_values = [
-        convert(conv.hex_to_srgb(colour))
-        for position, colour in samples
-    ]
+    convert = conv.get_conv_func_from_xyz(colour_space)
+    waypoint_values = [convert(colour) for colour in waypoints]
+    interpolation_values = [convert(colour) for position, colour in samples]
 
     data = {
         "waypoint_x": [point[0] for point in waypoint_values],
         "waypoint_y": [point[1] for point in waypoint_values],
         "waypoint_z": [point[2] for point in waypoint_values],
-        "waypoint_colours": list(waypoints),
+        "waypoint_colours": get_waypoint_hex_colours(),
 
         "interpolation_x": [point[0] for point in interpolation_values],
         "interpolation_y": [point[1] for point in interpolation_values],
         "interpolation_z": [point[2] for point in interpolation_values],
-        "interpolation_colours": [colour for position, colour in samples],
+        "interpolation_colours": [
+            conv.xyz_to_hex(colour) for position, colour in samples],
     }
     config = PLANE_CONFIG[colour_space]
 
@@ -830,14 +803,15 @@ def generate_plane(
 
             rgb = colour_function(point)
 
-            rgb = [
-                max(0, min(255, round(channel * 255)))
-                for channel in rgb
-            ]
+            # rgb = [
+            #     max(0, min(255, round(channel * 255)))
+            #     for channel in rgb
+            # ]
 
-            colours.append(
-                "#{:02x}{:02x}{:02x}".format(*rgb)
-            )
+            # colours.append(
+            #     "#{:02x}{:02x}{:02x}".format(*rgb)
+            # )
+            colours.append(conv.srgb_to_hex(rgb))
 
     i_indices = []
     j_indices = []
@@ -1024,7 +998,8 @@ def render_palette_representation(
     markers_id,
     swatches_id
 ):
-    """Render one palette representation."""
+    """Render one palette representation. Both samples and
+    waypoint_colours assumed in hex."""
 
     gradient = document.querySelector(f"#{gradient_id}")
     markers = document.querySelector(f"#{markers_id}")
@@ -1077,6 +1052,7 @@ def render_palette_representation(
 
 
 def render_palette_preview_base(model, samples):
+    """The samples should be in hex (conv matrices assume this)"""
     funcs = {
         "grayscale": vision.to_grayscale,
         "protanopia": vision.simulate_protanopia,
@@ -1088,7 +1064,8 @@ def render_palette_preview_base(model, samples):
         for position, colour in samples
     ]
 
-    adj_waypoints = [funcs[model](colour) for colour in waypoints]
+    adj_waypoints = [
+        funcs[model](colour) for colour in get_waypoint_hex_colours()]
 
     render_palette_representation(
         samples,
@@ -1107,27 +1084,29 @@ def render_palette_preview():
         waypoints,
         method=interpolation_method
     )
+    display_samples = [
+        (position, conv.xyz_to_hex(colour)) for position, colour in samples]
 
     # Normal-vision representation.
     render_palette_representation(
-        samples,
-        waypoints,
+        display_samples,  # must be hex!
+        get_waypoint_hex_colours(),  # must be hex!
         "palette-gradient",
         "palette-waypoint-markers",
         "palette-waypoint-swatches"
     )
 
     # Grayscale representation.
-    render_palette_preview_base("grayscale", samples)
+    render_palette_preview_base("grayscale", display_samples)
 
     # Protanopia representation.
-    render_palette_preview_base("protanopia", samples)
+    render_palette_preview_base("protanopia", display_samples)
 
     # Deuteranopia representation
-    render_palette_preview_base("deuteranopia", samples)
+    render_palette_preview_base("deuteranopia", display_samples)
 
     # Tritanopia representation.
-    render_palette_preview_base("tritanopia", samples)
+    render_palette_preview_base("tritanopia", display_samples)
 
     return samples
 
@@ -1197,7 +1176,7 @@ def render_updates():
 async def export_shareable_link(event=None):
 
     query_string = uc.generate_url_parameters(
-        waypoints=waypoints,
+        waypoints=get_waypoint_hex_colours(),
         viewer=selected_colourspace,
         interpolator=interpolation_method,
         plane_positions=plane_positions,

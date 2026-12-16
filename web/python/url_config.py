@@ -167,6 +167,7 @@ def parse_palette(value, input_type):
                 )
 
             srgb = tuple(c / 255 for c in components)
+            xyz = conv.srgb_to_xyz(srgb)
 
         elif input_type == "rgb01":
             if not all(0 <= c <= 1 for c in components):
@@ -175,6 +176,7 @@ def parse_palette(value, input_type):
                 )
 
             srgb = tuple(components)
+            xyz = conv.srgb_to_xyz(srgb)
 
         elif input_type == "hsl":
             h, s, l = components
@@ -185,7 +187,7 @@ def parse_palette(value, input_type):
                     "and saturation/lightness between 0 and 100."
                 )
 
-            srgb = conv.hsl_to_srgb((
+            xyz = conv.hsl_to_xyz((
                 h / 360,
                 s / 100,
                 l / 100,
@@ -200,27 +202,27 @@ def parse_palette(value, input_type):
                     "and saturation/value between 0 and 100."
                 )
 
-            srgb = conv.hsv_to_srgb((
+            xyz = conv.hsv_to_xyz((
                 h / 360,
                 s / 100,
                 v / 100,
             ))
 
         elif input_type == "oklab":
-            srgb = conv.oklab_to_srgb(components)
+            xyz = conv.oklab_to_xyz(components)
 
         elif input_type == "cielab":
-            srgb = conv.cielab_to_srgb(components)
+            xyz = conv.cielab_to_xyz(components)
 
         elif input_type == "xyz":
-            srgb = conv.xyz_to_srgb(components)
+            xyz = conv.xyz_to_xyz(components)
 
         else:
             raise ValueError(
                 f"Unsupported input type: '{input_type}'."
             )
 
-        result.append(conv.srgb_to_hex(srgb))
+        result.append(xyz)
 
     return result
 
@@ -424,7 +426,7 @@ def generate_url_parameters(
 
     Palette colours are always exported as six-digit hexadecimal.
     Only plane positions belonging to the selected 3D viewer
-    are considered.
+    are considered. Parameter waypoints always assumed to be in hex.
     """
 
     if default_waypoints is None:

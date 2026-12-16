@@ -79,40 +79,11 @@ def interpolate_palette(
         raise ValueError("samples_per_segment must be at least 1")
 
     if len(waypoints) == 1:
-        return [(0.0, waypoints[0].lower())]
+        return [(0.0, waypoints[0])]
 
-    # Convert all waypoints into the selected interpolation space.
-    if method == "srgb":
-
-        converted = [
-            conv.hex_to_srgb(colour)
-            for colour in waypoints
-        ]
-
-    elif method == "linrgb":
-        converted = [
-            conv.srgb_to_linear(conv.hex_to_srgb(colour))
-            for colour in waypoints
-        ]
-
-    elif method == "hsv":
-        converted = [
-            conv.srgb_to_hsv(conv.hex_to_srgb(colour))
-            for colour in waypoints
-        ]
-
-    elif method == "hsl":
-        converted = [
-            conv.srgb_to_hsl(conv.hex_to_srgb(colour))
-            for colour in waypoints
-        ]
-
-    else:
-
-        converted = [
-            conv.srgb_to_oklab(conv.hex_to_srgb(colour))
-            for colour in waypoints
-        ]
+    convfunc = conv.get_conv_func_from_xyz(method)
+    backconvfunc = conv.get_conv_func_to_xyz(method)
+    converted = [convfunc(colour) for colour in waypoints]
 
     result = []
 
@@ -144,25 +115,7 @@ def interpolate_palette(
             else:
                 interpolated = interpolate_values(start, end, t)
 
-            # Convert back to encoded sRGB.
-            if method == "srgb":
-
-                rgb = interpolated
-
-            elif method == "linrgb":
-                rgb = conv.linear_to_srgb(interpolated)
-
-            elif method == "hsv":
-                rgb = conv.hsv_to_srgb(interpolated)
-
-            elif method == "hsl":
-                rgb = conv.hsl_to_srgb(interpolated)
-
-            else:
-
-                rgb = conv.oklab_to_srgb(interpolated)
-
-            colour = conv.srgb_to_hex(rgb)
+            colour = backconvfunc(interpolated)
 
             # All segments have equal parameter spacing.
             position = (
