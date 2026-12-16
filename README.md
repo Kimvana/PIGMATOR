@@ -36,6 +36,10 @@ Parameter: `viewer`
 | `rgb` | RGB |
 | `cielab` | CIELAB |
 | `oklab` | OKLab |
+| `hsl` | HSL |
+| `hsv` | HSV |
+| `oklch` | OKLCh |
+
 
 Default: `xy`
 
@@ -52,6 +56,9 @@ Parameter: `interpolator`
 | `hsv` | HSV |
 | `hsl` | HSL |
 | `oklab` | OKLab |
+| `cielab` | CIELAB |
+| `oklch` | OKLCh |
+
 
 Default: `srgb`
 
@@ -76,6 +83,7 @@ Colours are specified in waypoint order. Components within each colour are comma
 | `oklab` | `L,a,b` | Finite numeric values |
 | `cielab` | `L,a,b` | Finite numeric values; D65 |
 | `xyz` | `X,Y,Z` | Finite numeric values |
+| `oklch` | `L,C,h` | Finite numeric values |
 
 Examples:
 
@@ -90,9 +98,9 @@ text
 ?type=oklab&colors=0.627955,0.224863,0.125846
 ?type=cielab&colors=53.2408,80.0925,67.2032
 ?type=xyz&colors=0.4124564,0.2126729,0.0193339
+?type=oklch&colors=0.627955,0.2577,29.21
 ```
 
-Important: All imported colours are currently converted to hexadecimal sRGB internally. Wider-gamut information may therefore be lost.
 
 #### 4. Coordinate-plane positions
 
@@ -106,15 +114,24 @@ plane_<colourspace>_<plane>
 
 | Parameter | Fixed coordinate | Valid range |
 | --- | --- | --- |
-| `plane_rgb_xy` | B | 0–1 |
-| `plane_rgb_xz` | G | 0–1 |
-| `plane_rgb_yz` | R | 0–1 |
+| `plane_rgb_xy` | B | 0 to 1 |
+| `plane_rgb_xz` | G | 0 to 1 |
+| `plane_rgb_yz` | R | 0 to 1 |
 | `plane_cielab_xy` | b\* | −128 to 127 |
 | `plane_cielab_xz` | a\* | −128 to 127 |
-| `plane_cielab_yz` | L\* | 0–100 |
+| `plane_cielab_yz` | L\* | 0 to 100 |
 | `plane_oklab_xy` | b | −0.5 to 0.5 |
 | `plane_oklab_xz` | a | −0.5 to 0.5 |
-| `plane_oklab_yz` | L | 0–1 |
+| `plane_oklab_yz` | L | 0 to 1 |
+| `plane_hsl_xy` | H | 0 to 1 |
+| `plane_hsl_xz` | S | 0 to 1 |
+| `plane_hsl_yz` | L | 0 to 1 |
+| `plane_hsv_xy` | H | 0 to 1 |
+| `plane_hsv_xz` | S | 0 to 1 |
+| `plane_hsv_yz` | V | 0 to 1 |
+| `plane_oklch_xy` | L | 0 to 1 |
+| `plane_oklch_xz` | C | 0 to 0.5 |
+| `plane_oklch_yz` | h | 0 to 360 |
 
 Default positions:
 
@@ -123,6 +140,9 @@ Default positions:
 | RGB | 0 | 0 | 0 |
 | CIELAB | -127 | -127 | 0 |
 | OKLab | -0.5 | -0.5 | 0 |
+| HSL | 0 | 0 | 0 |
+| HSV | 0 | 0 | 0 |
+| OKLCh | 0 | 0.2 | 0.5 |
 
 Example:
 

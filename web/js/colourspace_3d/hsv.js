@@ -1,0 +1,172 @@
+
+import {
+    createInterpolationTraces
+} from "./path.js";
+import {
+    createPlaneTraces
+} from "./planes.js";
+
+function getThemeColour(variable) {
+
+    const element = document.createElement("span");
+
+    element.style.color = `var(${variable})`;
+    document.body.appendChild(element);
+
+    const colour = getComputedStyle(element).color;
+
+    element.remove();
+
+    return colour;
+}
+
+
+export function renderHSVViewer(data) {
+
+    const textColour = getThemeColour("--text");
+    const mutedColour = getThemeColour("--muted");
+
+    const planeTraces = createPlaneTraces(data.planes);
+
+    const pathTraces = createInterpolationTraces(data);
+
+
+    const waypointTrace = {
+        type: "scatter3d",
+        mode: "markers",
+        name: "Waypoints",
+
+        x: data.waypoint_x,
+        y: data.waypoint_y,
+        z: data.waypoint_z,
+
+        marker: {
+            size: 7,
+            color: data.waypoint_colours,
+            line: {
+                color: "#222222",
+                width: 1
+            }
+        },
+
+        customdata: data.waypoint_colours,
+
+        hovertemplate:
+            "H: %{x:.4f}<br>" +
+            "S: %{y:.4f}<br>" +
+            "V: %{z:.4f}<br>" +
+            "Colour: %{customdata}<br>" +
+            "<extra>Waypoint</extra>"
+    };
+
+
+    const layout = {
+
+        height: 600,
+
+        margin: {
+            l: 0,
+            r: 0,
+            t: 20,
+            b: 0
+        },
+
+        showlegend: false,
+
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+
+        font: {
+            color: textColour
+        },
+
+        scene: {
+
+            xaxis: {
+                title: { text: "H" },
+                range: [0, 1],
+                color: textColour,
+                gridcolor: mutedColour,
+                zerolinecolor: mutedColour
+            },
+
+            yaxis: {
+                title: { text: "S" },
+                range: [0, 1],
+                color: textColour,
+                gridcolor: mutedColour,
+                zerolinecolor: mutedColour
+            },
+
+            zaxis: {
+                title: { text: "V" },
+                range: [0, 1],
+                color: textColour,
+                gridcolor: mutedColour,
+                zerolinecolor: mutedColour
+            },
+
+            aspectmode: "cube",
+
+            bgcolor: "rgba(0,0,0,0)"
+        }
+    };
+
+
+    Plotly.newPlot(
+        "colour-space-viewer",
+        [
+            ...planeTraces,
+            ...pathTraces,
+            waypointTrace
+        ],
+        layout,
+        {
+            responsive: true
+        }
+    );
+}
+
+
+export function updateHSVViewer(data) {
+
+    const graph = document.getElementById(
+        "colour-space-viewer"
+    );
+
+    const planeTraces = graph.data.slice(0, 3);
+
+    const pathTraces = createInterpolationTraces(data);
+
+    // Preserve the existing waypoint trace and its styling.
+    const oldWaypoint = graph.data[graph.data.length - 1];
+
+    const waypointTrace = {
+        ...oldWaypoint,
+
+        x: data.waypoint_x,
+        y: data.waypoint_y,
+        z: data.waypoint_z,
+
+        marker: {
+            ...oldWaypoint.marker,
+            color: data.waypoint_colours
+        },
+
+        customdata: data.waypoint_colours
+    };
+
+    Plotly.react(
+        graph,
+        [
+            ...planeTraces,
+            ...pathTraces,
+            waypointTrace
+        ],
+        graph.layout
+    );
+}
+
+
+window.renderOKLabViewer = renderOKLabViewer;
+window.updateOKLabViewer = updateOKLabViewer;

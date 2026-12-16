@@ -37,6 +37,8 @@ def get_conv_func_to_xyz(method):
             return oklab_to_xyz
         case "cielab":
             return cielab_to_xyz
+        case "oklch":
+            return oklch_to_xyz
         case _:
             raise ValueError(
                 f"Unsupported interpolation method: {method}"
@@ -57,6 +59,8 @@ def get_conv_func_from_xyz(method):
             return xyz_to_oklab
         case "cielab":
             return xyz_to_cielab
+        case "oklch":
+            return xyz_to_oklch
         case _:
             raise ValueError(
                 f"Unsupported interpolation method: {method}"
@@ -213,8 +217,16 @@ def hsv_to_xyz(hsv):
     return srgb_to_xyz(hsv_to_srgb(hsv))
 
 
-def xyz_to_hsv(xyz):
-    return srgb_to_hsv(xyz_to_srgb(xyz))
+def xyz_to_hsv(xyz, clip=False):
+    srgb = xyz_to_srgb(xyz)
+
+    if clip:
+        srgb = tuple(
+            max(0.0, min(1.0, channel))
+            for channel in srgb
+        )
+
+    return srgb_to_hsv(srgb)
 
 
 # primary!
@@ -234,8 +246,16 @@ def hsl_to_xyz(hsl):
     return srgb_to_xyz(hsl_to_srgb(hsl))
 
 
-def xyz_to_hsl(xyz):
-    return srgb_to_hsl(xyz_to_srgb(xyz))
+def xyz_to_hsl(xyz, clip=False):
+    srgb = xyz_to_srgb(xyz)
+
+    if clip:
+        srgb = tuple(
+            max(0.0, min(1.0, channel))
+            for channel in srgb
+        )
+
+    return srgb_to_hsl(srgb)
 
 
 # ==========================================
@@ -348,6 +368,56 @@ def oklab_to_srgb(lab):
     """Convert OKLab to encoded sRGB."""
 
     return linear_to_srgb(oklab_to_linear_rgb(lab))
+
+
+# ==========================================
+# OKLCh conversion
+# ==========================================
+
+def oklab_to_oklch(lab):
+    """Convert OKLab to OKLCh."""
+
+    L, a, b = lab
+
+    C = math.sqrt(a ** 2 + b ** 2)
+
+    if C < 1e-12:
+        h = 0.0
+    else:
+        h = math.degrees(math.atan2(b, a)) % 360
+
+    return L, C, h
+
+
+def oklch_to_oklab(lch):
+    """Convert OKLCh to OKLab."""
+
+    L, C, h = lch
+
+    angle = math.radians(h)
+
+    a = C * math.cos(angle)
+    b = C * math.sin(angle)
+
+    return L, a, b
+
+
+def xyz_to_oklch(xyz):
+    """Convert CIE XYZ D65 to OKLCh."""
+
+    return oklab_to_oklch(xyz_to_oklab(xyz))
+
+
+def oklch_to_xyz(lch):
+    """Convert OKLCh to CIE XYZ D65."""
+
+    return oklab_to_xyz(oklch_to_oklab(lch))
+
+
+def oklch_to_srgb(lch):
+    """Convert OKLCh to extended encoded sRGB."""
+
+    return xyz_to_srgb(oklch_to_xyz(lch))
 
 
 # ==========================================

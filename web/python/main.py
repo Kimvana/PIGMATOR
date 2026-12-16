@@ -57,6 +57,36 @@ PLANE_CONFIG = {
         ),
         "steps": (0.01, 0.01, 0.01),
     },
+
+    "hsl": {
+        "colour_function": conv.hsl_to_srgb,
+        "coordinate_ranges": (
+            (0.0, 1.0),
+            (0.0, 1.0),
+            (0.0, 1.0),
+        ),
+        "steps": (0.01, 0.01, 0.01),
+    },
+
+    "hsv": {
+        "colour_function": conv.hsv_to_srgb,
+        "coordinate_ranges": (
+            (0.0, 1.0),
+            (0.0, 1.0),
+            (0.0, 1.0),
+        ),
+        "steps": (0.01, 0.01, 0.01),
+    },
+
+    "oklch": {
+        "colour_function": conv.oklch_to_srgb,
+        "coordinate_ranges": (
+            (0.0, 1.0),
+            (0.0, 0.5),
+            (0.0, 360.0),
+        ),
+        "steps": (0.01, 0.01, 1.0),
+    },
 }
 
 # Independent slider positions for each colour space.
@@ -77,6 +107,24 @@ plane_positions = {
     "oklab": {
         "xy": -0.5,
         "xz": -0.5,
+        "yz": 0.0,
+    },
+
+    "hsl": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+
+    "hsv": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+
+    "oklch": {
+        "xy": 0.0,
+        "xz": 0.0,
         "yz": 0.0,
     },
 }
@@ -711,8 +759,13 @@ def generate_colourspace_data(samples, colour_space):
     """Generate waypoint and interpolation data for a 3D colour space."""
 
     convert = conv.get_conv_func_from_xyz(colour_space)
-    waypoint_values = [convert(colour) for colour in waypoints]
-    interpolation_values = [convert(colour) for position, colour in samples]
+    if colour_space in ("hsl", "hsv"):
+        kwargs = {"clip": True}
+    else:
+        kwargs = {}
+    waypoint_values = [convert(colour, **kwargs) for colour in waypoints]
+    interpolation_values = [
+        convert(colour, **kwargs) for position, colour in samples]
 
     data = {
         "waypoint_x": [point[0] for point in waypoint_values],
@@ -931,6 +984,24 @@ def configure_plane_controls(colour_space):
             "La plane (fixed b)",
             "Lb plane (fixed a)",
             "ab plane (fixed L)",
+        ),
+
+        "hsl": (
+            "HS plane (fixed L)",
+            "HL plane (fixed S)",
+            "SL plane (fixed H)",
+        ),
+
+        "hsv": (
+            "HS plane (fixed V)",
+            "HV plane (fixed S)",
+            "SV plane (fixed H)",
+        ),
+
+        "oklch": (
+            "LC plane (fixed h)",
+            "Lh plane (fixed C)",
+            "Ch plane (fixed L)",
         ),
     }
 

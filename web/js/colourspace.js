@@ -10,6 +10,20 @@ import {
     renderOKLabViewer,
     updateOKLabViewer
 } from "./colourspace_3d/oklab.js";
+import {
+    renderHSLViewer,
+    updateHSLViewer
+} from "./colourspace_3d/hsl.js";
+
+import {
+    renderHSVViewer,
+    updateHSVViewer
+} from "./colourspace_3d/hsv.js";
+
+import {
+    renderOKLChViewer,
+    updateOKLChViewer
+} from "./colourspace_3d/oklch.js";
 
 
 // Currently displayed viewer.
@@ -42,7 +56,30 @@ export function renderSelectedColourspace(space, data) {
             renderOKLabViewer(data);
         }
 
-    } else {
+    } else if (space === "hsl") {
+
+        if (activeViewer === space) {
+            updateHSLViewer(data);
+        } else {
+            renderHSLViewer(data);
+        }
+
+    } else if (space === "hsv") {
+
+        if (activeViewer === space) {
+            updateHSVViewer(data);
+        } else {
+            renderHSVViewer(data);
+        }
+
+    } else if (space === "oklch") {
+
+        if (activeViewer === space) {
+            updateOKLChViewer(data);
+        } else {
+            renderOKLChViewer(data);
+        }
+} else {
 
         throw new Error(
             `Unsupported colour space: ${space}`

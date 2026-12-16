@@ -18,6 +18,9 @@ VALID_VIEWERS = (
     "rgb",
     "cielab",
     "oklab",
+    "hsl",
+    "hsv",
+    "oklch",
 )
 
 VALID_INTERPOLATORS = (
@@ -26,6 +29,8 @@ VALID_INTERPOLATORS = (
     "hsv",
     "hsl",
     "oklab",
+    "oklch",
+    "cielab",
 )
 
 VALID_INPUT_TYPES = (
@@ -37,6 +42,7 @@ VALID_INPUT_TYPES = (
     "oklab",
     "cielab",
     "xyz",
+    "oklch",
 )
 
 PLANE_AXES = {
@@ -67,6 +73,24 @@ DEFAULT_PLANE_POSITIONS = {
     "oklab": {
         "xy": -0.5,
         "xz": -0.5,
+        "yz": 0.0,
+    },
+
+    "hsl": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+
+    "hsv": {
+        "xy": 0.0,
+        "xz": 0.0,
+        "yz": 0.0,
+    },
+
+    "oklch": {
+        "xy": 0.0,
+        "xz": 0.0,
         "yz": 0.0,
     },
 }
@@ -220,6 +244,9 @@ def parse_palette(value, input_type):
         elif input_type == "xyz":
             xyz = tuple(components)
 
+        elif input_type == "oklch":
+            xyz = conv.oklch_to_xyz(components)
+
         else:
             raise ValueError(
                 f"Unsupported input type: '{input_type}'."
@@ -351,7 +378,7 @@ def parse_url_config(
         for space, values in plane_defaults.items()
     }
 
-    for space in ("rgb", "cielab", "oklab"):
+    for space in ("rgb", "cielab", "oklab", "hsl", "hsv", "oklch"):
 
         ranges = plane_config[space]["coordinate_ranges"]
 
@@ -500,7 +527,7 @@ def generate_url_parameters(
     # Relevant plane positions
     # --------------------------------------------------
 
-    if viewer in ("rgb", "cielab", "oklab"):
+    if viewer in ("rgb", "cielab", "oklab", "hsl", "hsv", "oklch"):
 
         current_positions = plane_positions[viewer]
         default_positions = default_plane_positions[viewer]
