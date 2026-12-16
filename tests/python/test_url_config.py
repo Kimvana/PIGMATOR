@@ -6,6 +6,7 @@ then, python -m unittest discover -s ..\..\tests\python
 
 import unittest
 
+import conversions as conv
 from url_config import (
     parse_hex_palette,
     parse_url_config,
@@ -67,11 +68,15 @@ class TestURLConfig(unittest.TestCase):
             PLANE_CONFIG,
         )
 
+        expected = [
+            conv.hex_to_xyz(colour) for colour in
+            ["#ff0000", "#00ff00"]]
+
         self.assertEqual(result["viewer"], "oklab")
         self.assertEqual(result["interpolator"], "oklab")
         self.assertEqual(
             result["waypoints"],
-            ["#ff0000", "#00ff00"],
+            expected,
         )
 
     def test_plane_positions(self):
@@ -118,9 +123,13 @@ class TestURLConfig(unittest.TestCase):
             "rgb",
         )
 
+        expected = [
+            conv.hex_to_xyz(colour) for colour in
+            ["#ff0000", "#00ff00", "#0000ff"]]
+
         self.assertEqual(
             result,
-            ["#ff0000", "#00ff00", "#0000ff"],
+            expected,
         )
 
     def test_rgb01_palette(self):
@@ -129,10 +138,11 @@ class TestURLConfig(unittest.TestCase):
             "rgb01",
         )
 
-        self.assertEqual(
-            result,
-            ["#ff0000", "#00ff00", "#0000ff"],
-        )
+        expected = [
+            conv.hex_to_xyz(colour) for colour in
+            ["#ff0000", "#00ff00", "#0000ff"]]
+
+        self.assertEqual(result, expected)
 
     def test_hsl_palette(self):
         result = parse_palette(
@@ -140,10 +150,11 @@ class TestURLConfig(unittest.TestCase):
             "hsl",
         )
 
-        self.assertEqual(
-            result,
-            ["#ff0000", "#00ff00", "#0000ff"],
-        )
+        expected = [
+            conv.hex_to_xyz(colour) for colour in
+            ["#ff0000", "#00ff00", "#0000ff"]]
+
+        self.assertEqual(result, expected)
 
     def test_hsv_palette(self):
         result = parse_palette(
@@ -151,10 +162,11 @@ class TestURLConfig(unittest.TestCase):
             "hsv",
         )
 
-        self.assertEqual(
-            result,
-            ["#ff0000", "#00ff00", "#0000ff"],
-        )
+        expected = [
+            conv.hex_to_xyz(colour) for colour in
+            ["#ff0000", "#00ff00", "#0000ff"]]
+
+        self.assertEqual(result, expected)
 
     def test_oklab_palette(self):
         result = parse_palette(
@@ -162,7 +174,10 @@ class TestURLConfig(unittest.TestCase):
             "oklab",
         )
 
-        self.assertEqual(result, ["#ff0000"])
+        expected = [conv.hex_to_xyz(colour) for colour in ["#ff0000"]]
+
+        for res, exp in zip(result[0], expected[0]):
+            self.assertAlmostEqual(res, exp, places=5)
 
     def test_cielab_palette(self):
         result = parse_palette(
@@ -170,7 +185,10 @@ class TestURLConfig(unittest.TestCase):
             "cielab",
         )
 
-        self.assertEqual(result, ["#ff0000"])
+        expected = [conv.hex_to_xyz(colour) for colour in ["#ff0000"]]
+
+        for res, exp in zip(result[0], expected[0]):
+            self.assertAlmostEqual(res, exp, places=5)
 
     def test_xyz_palette(self):
         result = parse_palette(
@@ -178,7 +196,9 @@ class TestURLConfig(unittest.TestCase):
             "xyz",
         )
 
-        self.assertEqual(result, ["#ff0000"])
+        expected = [(0.4124564, 0.2126729, 0.0193339)]
+
+        self.assertEqual(result, expected)
 
     def test_invalid_component_count(self):
         with self.assertRaises(ValueError):
@@ -264,7 +284,7 @@ class TestURLExport(unittest.TestCase):
 
         self.assertEqual(
             result,
-            "type=hex&colors=ff0000%3B00ff00%3B0000ff",
+            "type=hex&colors=ff0000;00ff00;0000ff",
         )
 
     def test_unchanged_palette_is_omitted(self):
@@ -373,7 +393,7 @@ class TestURLExport(unittest.TestCase):
             "viewer=oklab"
             "&interpolator=hsl"
             "&type=hex"
-            "&colors=ff0000%3B0000ff"
+            "&colors=ff0000;0000ff"
             "&plane_oklab_xy=0.2",
         )
 

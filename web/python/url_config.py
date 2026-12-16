@@ -119,7 +119,7 @@ def parse_hex_palette(value):
 def parse_palette(value, input_type):
     """
     Parse a semicolon-separated palette and convert it
-    into the application's internal hexadecimal sRGB format.
+    into the application's internal CIE xyz format.
 
     Components within each colour are comma-separated.
     """
@@ -133,7 +133,10 @@ def parse_palette(value, input_type):
         raise ValueError("The palette contains an empty colour.")
 
     if input_type == "hex":
-        return parse_hex_palette(value)
+        return [
+            conv.hex_to_xyz(colour)
+            for colour in parse_hex_palette(value)
+        ]
 
     result = []
 
@@ -215,7 +218,7 @@ def parse_palette(value, input_type):
             xyz = conv.cielab_to_xyz(components)
 
         elif input_type == "xyz":
-            xyz = conv.xyz_to_xyz(components)
+            xyz = tuple(components)
 
         else:
             raise ValueError(

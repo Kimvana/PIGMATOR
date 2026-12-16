@@ -591,7 +591,6 @@ def generate_chromaticity_background(width=320, height=360):
             xyz = (X, Y, Z)
 
             # Convert XYZ to linear sRGB.
-            # Convert XYZ to linear sRGB.
             linear_rgb = conv.xyz_to_linear_srgb(xyz)
 
             # Remove negative RGB components.
@@ -738,17 +737,6 @@ def generate_colourspace_data(samples, colour_space):
     return data
 
 
-def on_colourspace_change(event):
-    global selected_colourspace
-
-    selected_colourspace = event.target.value
-
-    if selected_colourspace == "xy":
-        render_updates()
-    else:
-        render_updates()
-
-
 def generate_plane(
     plane,
     position,
@@ -803,14 +791,6 @@ def generate_plane(
 
             rgb = colour_function(point)
 
-            # rgb = [
-            #     max(0, min(255, round(channel * 255)))
-            #     for channel in rgb
-            # ]
-
-            # colours.append(
-            #     "#{:02x}{:02x}{:02x}".format(*rgb)
-            # )
             colours.append(conv.srgb_to_hex(rgb))
 
     i_indices = []
@@ -868,16 +848,6 @@ def generate_coordinate_planes(
         )
         for name in ("xy", "xz", "yz")
     }
-
-
-def generate_rgb_planes(resolution=50, positions=None):
-    """Generate three coloured orthogonal planes in RGB space."""
-
-    return generate_coordinate_planes(
-        colour_function=lambda point: point,
-        resolution=resolution,
-        positions=positions,
-    )
 
 
 def update_coordinate_plane(name, position):
