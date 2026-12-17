@@ -1335,7 +1335,17 @@ def render_updates():
             samples,
             selected_colourspace
         )
+        print(
+            "PYTHON GAMUT:",
+            "gamut_wireframe" in data,
+            len(data.get("gamut_wireframe", []))
+        )
         js_data = js.JSON.parse(json.dumps(data))
+
+        print(
+            "SERIALISED GAMUT:",
+            js_data.gamut_wireframe
+        )
 
         js.window.renderSelectedColourspace(
             selected_colourspace,
