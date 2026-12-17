@@ -87,6 +87,8 @@ function getThemeColour(variable) {
 
 export function createGamutTraces(wireframe) {
 
+    console.log("Gamut wireframe:", wireframe);
+    console.log("First gamut segment:", wireframe?.[0]);
     return wireframe.map(line => ({
         type: "scatter3d",
         mode: "lines",
