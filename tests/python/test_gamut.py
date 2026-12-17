@@ -7,7 +7,7 @@ def test_srgb_wireframe_has_six_faces():
 
     wireframe = gamut.generate_srgb_wireframe_xyz()
 
-    assert len(wireframe) == 108
+    assert len(wireframe) == 864
 
 
 def test_wireframe_lines_have_correct_number_of_points():

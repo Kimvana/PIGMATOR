@@ -3,7 +3,8 @@ import {
     // updateInterpolationPath
 } from "./path.js";
 import {
-    createPlaneTraces
+    createPlaneTraces,
+    createGamutTraces
 } from "./planes.js";
 
 function getThemeColour(variable) {
@@ -27,6 +28,7 @@ export function renderRGBViewer(data) {
     const mutedColour = getThemeColour("--muted");
 
     const planeTraces = createPlaneTraces(data.planes);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -116,6 +118,7 @@ export function renderRGBViewer(data) {
         "colour-space-viewer",
         [
             ...planeTraces,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -152,6 +155,7 @@ export function updateRGBViewer(data) {
 
     // Preserve existing plane traces.
     const planeTraces = graph.data.slice(0, 3);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     // Generate updated interpolation path.
     const pathTraces = createInterpolationTraces(data);
@@ -178,6 +182,7 @@ export function updateRGBViewer(data) {
         graph,
         [
             ...planeTraces,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],

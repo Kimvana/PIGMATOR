@@ -3,7 +3,8 @@ import {
     createInterpolationTraces
 } from "./path.js";
 import {
-    createPlaneTraces
+    createPlaneTraces,
+    createGamutTraces
 } from "./planes.js";
 
 function getThemeColour(variable) {
@@ -27,6 +28,7 @@ export function renderHSVViewer(data) {
     const mutedColour = getThemeColour("--muted");
 
     const planeTraces = createPlaneTraces(data.planes);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -117,6 +119,7 @@ export function renderHSVViewer(data) {
         "colour-space-viewer",
         [
             ...planeTraces,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -135,6 +138,7 @@ export function updateHSVViewer(data) {
     );
 
     const planeTraces = graph.data.slice(0, 3);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -160,6 +164,7 @@ export function updateHSVViewer(data) {
         graph,
         [
             ...planeTraces,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],
