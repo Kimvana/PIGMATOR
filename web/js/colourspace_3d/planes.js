@@ -85,47 +85,28 @@ function getThemeColour(variable) {
     return colour;
 }
 
+export function createGamutTraces(wireframe) {
 
-export function createGamutTrace(wireframe) {
-
-    const x = [];
-    const y = [];
-    const z = [];
-
-    for (const line of wireframe) {
-
-        for (const point of line) {
-
-            x.push(point[0]);
-            y.push(point[1]);
-            z.push(point[2]);
-        }
-
-        // Separate independent grid lines.
-        x.push(null);
-        y.push(null);
-        z.push(null);
-    }
-
-    return {
+    return wireframe.map(line => ({
         type: "scatter3d",
         mode: "lines",
         name: "sRGB gamut",
 
-        x,
-        y,
-        z,
+        x: line.points.map(p => p[0]),
+        y: line.points.map(p => p[1]),
+        z: line.points.map(p => p[2]),
 
         line: {
-            color: getThemeColour("--muted"),
+            color: `rgb(${line.colour.map(
+                c => Math.round(c * 255)
+            ).join(",")})`,
             width: 3
         },
 
         hoverinfo: "skip",
         showlegend: false
-    };
+    }));
 }
-
 
 export function update3DViewerTheme() {
 

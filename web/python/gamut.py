@@ -17,18 +17,12 @@ def generate_srgb_wireframe_xyz(
     divisions=DEFAULT_GRID_DIVISIONS
 ):
     """
-    Generate the complete sRGB gamut boundary as XYZ D65
-    wireframe polylines.
+    Generate the sRGB gamut boundary as individually
+    coloured XYZ D65 wireframe segments.
 
-    The gamut is defined by the six faces of the linear
-    RGB unit cube.
-
-    Returns:
-        list[list[tuple]]:
-            A list of polylines. Each polyline contains
-            XYZ D65 coordinates.
-
-    No filled surfaces or volume geometry are generated.
+    Each segment contains:
+        xyz: two XYZ D65 endpoints.
+        colour: representative sRGB display colour.
     """
 
     if not isinstance(divisions, int) or divisions < 1:
@@ -43,8 +37,6 @@ def generate_srgb_wireframe_xyz(
 
     wireframe = []
 
-    # Each face is defined by one fixed RGB axis
-    # and its corresponding boundary value.
     for fixed_axis in range(3):
 
         varying_axes = [
@@ -54,43 +46,60 @@ def generate_srgb_wireframe_xyz(
 
         for boundary in (0.0, 1.0):
 
-            # Grid lines in the first varying direction.
-            for fixed_value in values:
+            for direction in (0, 1):
 
-                line = []
+                for fixed_value in values:
 
-                for varying_value in values:
+                    line_rgb = []
 
-                    rgb = [0.0, 0.0, 0.0]
+                    for varying_value in values:
 
-                    rgb[fixed_axis] = boundary
-                    rgb[varying_axes[0]] = varying_value
-                    rgb[varying_axes[1]] = fixed_value
+                        rgb = [0.0, 0.0, 0.0]
+                        rgb[fixed_axis] = boundary
 
-                    line.append(
-                        conv.linear_rgb_to_xyz(tuple(rgb))
-                    )
+                        if direction == 0:
+                            rgb[varying_axes[0]] = varying_value
+                            rgb[varying_axes[1]] = fixed_value
+                        else:
+                            rgb[varying_axes[0]] = fixed_value
+                            rgb[varying_axes[1]] = varying_value
 
-                wireframe.append(line)
+                        line_rgb.append(tuple(rgb))
 
-            # Grid lines in the second varying direction.
-            for fixed_value in values:
+                    # Create one independently coloured
+                    # segment between each pair of points.
+                    for i in range(divisions):
 
-                line = []
+                        rgb_start = line_rgb[i]
+                        rgb_end = line_rgb[i + 1]
 
-                for varying_value in values:
+                        midpoint = tuple(
+                            (a + b) / 2
+                            for a, b in zip(
+                                rgb_start,
+                                rgb_end
+                            )
+                        )
 
-                    rgb = [0.0, 0.0, 0.0]
+                        colour = conv.linear_to_srgb(
+                            midpoint
+                        )
 
-                    rgb[fixed_axis] = boundary
-                    rgb[varying_axes[0]] = fixed_value
-                    rgb[varying_axes[1]] = varying_value
+                        xyz_start = conv.linear_rgb_to_xyz(
+                            rgb_start
+                        )
 
-                    line.append(
-                        conv.linear_rgb_to_xyz(tuple(rgb))
-                    )
+                        xyz_end = conv.linear_rgb_to_xyz(
+                            rgb_end
+                        )
 
-                wireframe.append(line)
+                        wireframe.append({
+                            "xyz": [
+                                xyz_start,
+                                xyz_end
+                            ],
+                            "colour": colour,
+                        })
 
     return wireframe
 
@@ -99,21 +108,15 @@ def transform_wireframe(
     wireframe_xyz,
     conversion_function
 ):
-    """
-    Transform XYZ wireframe polylines into another
-    three-dimensional colour-space representation.
-
-    The original XYZ geometry is not modified.
-
-    Returns:
-        list[list[tuple]]:
-            Transformed polylines.
-    """
+    """Transform individual wireframe segments."""
 
     return [
-        [
-            conversion_function(point)
-            for point in line
-        ]
-        for line in wireframe_xyz
+        {
+            "points": [
+                conversion_function(point)
+                for point in segment["xyz"]
+            ],
+            "colour": segment["colour"],
+        }
+        for segment in wireframe_xyz
     ]

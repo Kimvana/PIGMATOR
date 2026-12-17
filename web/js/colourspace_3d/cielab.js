@@ -4,7 +4,7 @@ import {
 } from "./path.js";
 import {
     createPlaneTraces,
-    createGamutTrace
+    createGamutTraces
 } from "./planes.js";
 
 function getThemeColour(variable) {
@@ -28,7 +28,7 @@ export function renderCIELABViewer(data) {
     const mutedColour = getThemeColour("--muted");
 
     const planeTraces = createPlaneTraces(data.planes);
-    const gamutTrace = createGamutTrace(data.gamut_wireframe);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -119,7 +119,7 @@ export function renderCIELABViewer(data) {
         "colour-space-viewer",
         [
             ...planeTraces,
-            gamutTrace,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],
@@ -138,7 +138,7 @@ export function updateCIELABViewer(data) {
     );
 
     const planeTraces = graph.data.slice(0, 3);
-    const gamutTrace = createGamutTrace(data.gamut_wireframe);
+    const gamutTraces = createGamutTraces(data.gamut_wireframe);
 
     const pathTraces = createInterpolationTraces(data);
 
@@ -163,7 +163,7 @@ export function updateCIELABViewer(data) {
         graph,
         [
             ...planeTraces,
-            gamutTrace,
+            ...gamutTraces,
             ...pathTraces,
             waypointTrace
         ],
