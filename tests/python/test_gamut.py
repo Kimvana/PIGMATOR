@@ -105,3 +105,123 @@ def test_rgb_transformation_recovers_cube_coordinates():
                 -1e-6 <= channel <= 1 + 1e-6
                 for channel in rgb
             )
+
+
+def test_periodic_segment_without_crossing_is_unchanged():
+
+    segment = {
+        "points": [(0.5, 0.2, 20), (0.6, 0.3, 40)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    result = gamut.replace_periodic_segment(segment)
+
+    assert result == [segment]
+
+
+def test_periodic_segment_split():
+
+    segment = {
+        "points": [(0.5, 0.2, 359), (0.6, 0.4, 1)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    result = gamut.replace_periodic_segment(
+        segment,
+        mode="split",
+    )
+
+    assert len(result) == 2
+
+    assert result[0]["points"][1][2] == 360
+    assert result[1]["points"][0][2] == 0
+
+    # Both segments retain the original colour.
+    assert all(
+        s["colour"] == segment["colour"]
+        for s in result
+    )
+
+
+def test_periodic_segment_split_connector():
+
+    segment = {
+        "points": [(0.5, 0.2, 359), (0.6, 0.4, 1)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    grey = (0.45, 0.45, 0.45)
+
+    result = gamut.replace_periodic_segment(
+        segment,
+        mode="split_connector",
+        new_colour=grey,
+    )
+
+    assert len(result) == 3
+
+    assert result[0]["points"][1][2] == 360
+    assert result[1]["points"][0][2] == 360
+    assert result[1]["points"][1][2] == 0
+    assert result[2]["points"][0][2] == 0
+
+    assert result[0]["colour"] == segment["colour"]
+    assert result[1]["colour"] == grey
+    assert result[2]["colour"] == segment["colour"]
+
+
+def test_periodic_segment_crossing_in_reverse():
+
+    segment = {
+        "points": [(0.5, 0.2, 1), (0.6, 0.4, 359)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    result = gamut.replace_periodic_segment(
+        segment,
+        mode="split_connector",
+        new_colour=(0.45, 0.45, 0.45),
+    )
+
+    assert len(result) == 3
+
+    assert result[0]["points"][1][2] == 0
+    assert result[1]["points"][0][2] == 0
+    assert result[1]["points"][1][2] == 360
+    assert result[2]["points"][0][2] == 360
+
+
+def test_periodic_segment_omit():
+
+    segment = {
+        "points": [(0.5, 0.2, 359), (0.6, 0.4, 1)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    result = gamut.replace_periodic_segment(
+        segment,
+        mode="omit",
+    )
+
+    assert result == []
+
+
+def test_periodic_segment_recolour():
+
+    segment = {
+        "points": [(0.5, 0.2, 359), (0.6, 0.4, 1)],
+        "colour": (1.0, 0.0, 0.0),
+    }
+
+    grey = (0.45, 0.45, 0.45)
+
+    result = gamut.replace_periodic_segment(
+        segment,
+        mode="recolour",
+        new_colour=grey,
+    )
+
+    assert len(result) == 1
+    assert result[0]["colour"] == grey
+    assert result[0]["points"] == segment["points"]
+

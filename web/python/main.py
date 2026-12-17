@@ -134,6 +134,12 @@ plane_positions = {
     },
 }
 
+OKLCH_SEAM_CONNECTOR_COLOUR = (
+    0.45,
+    0.45,
+    0.45,
+)
+
 
 # ==========================================
 # Colour calculations
@@ -760,6 +766,50 @@ def generate_chromaticity_waypoint_data(samples=None):
 # 3D viewer
 # ==========================================
 
+
+def replace_oklch_path_segments(
+    path_points,
+    path_colours,
+):
+    """
+    Split OKLCh interpolation path segments at the hue seam.
+
+    path_points:
+        Consecutive XYZ-derived OKLCh viewer coordinates.
+
+    path_colours:
+        Existing display colours, one per path segment.
+
+    Returns:
+        Replacement segments in Plotly-ready format.
+    """
+
+    result = []
+
+    for i in range(len(path_points) - 1):
+
+        segment = {
+            "points": [
+                path_points[i],
+                path_points[i + 1],
+            ],
+            "colour": path_colours[i],
+        }
+
+        replacements = gamut.replace_periodic_segment(
+            segment,
+            mode="split_connector",
+            new_colour=OKLCH_SEAM_CONNECTOR_COLOUR,
+            axis=2,
+            minimum=0.0,
+            maximum=360.0,
+        )
+
+        result.extend(replacements)
+
+    return result
+
+
 def generate_gamut_wireframe_data(colour_space):
     """Generate gamut wireframe coordinates for a 3D viewer."""
 
@@ -774,10 +824,26 @@ def generate_gamut_wireframe_data(colour_space):
     else:
         convert_point = convert
 
-    return gamut.transform_wireframe(
+    transformed = gamut.transform_wireframe(
         SRGB_GAMUT_WIREFRAME_XYZ,
         convert_point
     )
+
+    if colour_space == "oklch":
+
+        transformed = [
+            replacement
+            for segment in transformed
+            for replacement in gamut.replace_periodic_segment(
+                segment,
+                mode="split",
+                axis=2,
+                minimum=0.0,
+                maximum=360.0,
+            )
+        ]
+
+    return transformed
 
 
 def generate_colourspace_data(samples, colour_space):
@@ -804,6 +870,45 @@ def generate_colourspace_data(samples, colour_space):
         "interpolation_colours": [
             conv.xyz_to_hex(colour) for position, colour in samples],
     }
+
+    # Prepare individually coloured interpolation segments.
+    interpolation_segments = []
+
+    for i in range(len(interpolation_values) - 1):
+        segment = {
+            "points": [
+                interpolation_values[i],
+                interpolation_values[i + 1],
+            ],
+            "colour": data["interpolation_colours"][i],
+        }
+
+        if colour_space == "oklch":
+            replacements = gamut.replace_periodic_segment(
+                segment,
+                mode="split_connector",
+                new_colour="#777777",
+                axis=2,
+                minimum=0.0,
+                maximum=360.0,
+            )
+            interpolation_segments.extend(replacements)
+        elif colour_space in ("hsl", "hsv"):
+            replacements = gamut.replace_periodic_segment(
+                segment,
+                mode="split_connector",
+                new_colour="#777777",
+                axis=0,
+                minimum=0.0,
+                maximum=1.0,
+            )
+            interpolation_segments.extend(replacements)
+
+        else:
+            interpolation_segments.append(segment)
+
+    data["interpolation_segments"] = interpolation_segments
+
     config = PLANE_CONFIG[colour_space]
 
     data["planes"] = generate_coordinate_planes(

@@ -100,7 +100,7 @@ export function createGamutTraces(wireframe) {
             color: `rgb(${line.colour.map(
                 c => Math.round(c * 255)
             ).join(",")})`,
-            width: 3
+            width: 1
         },
 
         hoverinfo: "skip",
