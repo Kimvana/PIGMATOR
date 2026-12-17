@@ -3,6 +3,7 @@
     "files": {
         "./python/assetloader.py": "./assetloader.py",
         "./python/conversions.py": "./conversions.py",
+        "./python/gamut.py": "./gamut.py",
         "./python/interpolation.py": "./interpolation.py",
         "./python/url_config.py": "./url_config.py",
         "./python/vision.py": "./vision.py",

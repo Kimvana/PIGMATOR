@@ -86,6 +86,47 @@ function getThemeColour(variable) {
 }
 
 
+export function createGamutTrace(wireframe) {
+
+    const x = [];
+    const y = [];
+    const z = [];
+
+    for (const line of wireframe) {
+
+        for (const point of line) {
+
+            x.push(point[0]);
+            y.push(point[1]);
+            z.push(point[2]);
+        }
+
+        // Separate independent grid lines.
+        x.push(null);
+        y.push(null);
+        z.push(null);
+    }
+
+    return {
+        type: "scatter3d",
+        mode: "lines",
+        name: "sRGB gamut",
+
+        x,
+        y,
+        z,
+
+        line: {
+            color: getThemeColour("--muted"),
+            width: 3
+        },
+
+        hoverinfo: "skip",
+        showlegend: false
+    };
+}
+
+
 export function update3DViewerTheme() {
 
     const graph = document.getElementById(

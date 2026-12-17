@@ -5,6 +5,7 @@ from pyscript.ffi import is_none
 import json
 import js
 
+import gamut
 from interpolation import interpolate_palette
 import vision
 import conversions as conv
@@ -88,6 +89,10 @@ PLANE_CONFIG = {
         "steps": (0.01, 0.01, 1.0),
     },
 }
+
+SRGB_GAMUT_WIREFRAME_XYZ = (
+    gamut.generate_srgb_wireframe_xyz()
+)
 
 # Independent slider positions for each colour space.
 plane_positions = {
@@ -755,6 +760,26 @@ def generate_chromaticity_waypoint_data(samples=None):
 # 3D viewer
 # ==========================================
 
+def generate_gamut_wireframe_data(colour_space):
+    """Generate gamut wireframe coordinates for a 3D viewer."""
+
+    convert = conv.get_conv_func_from_xyz(colour_space)
+
+    # HSL and HSV are based on the selected RGB gamut.
+    if colour_space in ("hsl", "hsv"):
+        convert_point = lambda point: convert(
+            point,
+            clip=True
+        )
+    else:
+        convert_point = convert
+
+    return gamut.transform_wireframe(
+        SRGB_GAMUT_WIREFRAME_XYZ,
+        convert_point
+    )
+
+
 def generate_colourspace_data(samples, colour_space):
     """Generate waypoint and interpolation data for a 3D colour space."""
 
@@ -786,6 +811,9 @@ def generate_colourspace_data(samples, colour_space):
         resolution=50,
         positions=plane_positions[colour_space],
         coordinate_ranges=config["coordinate_ranges"],
+    )
+    data["gamut_wireframe"] = generate_gamut_wireframe_data(
+        colour_space
     )
     return data
 
